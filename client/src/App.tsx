@@ -1,11 +1,12 @@
 import { Board } from './components/Board';
 import { FleetList } from './components/FleetList';
+import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { StatusBar } from './components/StatusBar';
 import { useGame } from './useGame';
 
 export default function App() {
-  const { state, connected, error, pending, newGame, fire, dismissError } = useGame();
+  const { state, connected, error, pending, newGame, placeFleet, fire, dismissError } = useGame();
 
   return (
     <div className="app">
@@ -37,9 +38,11 @@ export default function App() {
       {!state ? (
         <div className="loading">
           <span className={`loading__pulse${connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />
-          <p>{connected ? 'Positioning ships on the grid…' : 'Connecting to the fleet…'}</p>
+          <p>{connected ? 'Preparing your waters…' : 'Connecting to the fleet…'}</p>
           {!connected ? <p className="loading__hint">Waiting for the game server at the configured URL.</p> : null}
         </div>
+      ) : state.status === 'placing' ? (
+        <Placement pending={pending} onDeploy={placeFleet} />
       ) : (
         <>
           <StatusBar state={state} pending={pending} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ActionResult, GameState } from './types';
+import type { ActionResult, GameState, ShipPlacement } from './types';
 
 const SERVER_URL = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:4000';
 
@@ -10,6 +10,10 @@ interface ServerToClientEvents {
 
 interface ClientToServerEvents {
   'game:create': (ack: (result: ActionResult) => void) => void;
+  'game:place-fleet': (
+    payload: { gameId: string; ships: ShipPlacement[] },
+    ack: (result: ActionResult) => void,
+  ) => void;
   'game:fire': (
     payload: { gameId: string; row: number; col: number },
     ack: (result: ActionResult) => void,
@@ -88,6 +92,27 @@ export function useGame() {
     if (socket) requestGame(socket);
   }, [requestGame]);
 
+  const placeFleet = useCallback(
+    (ships: ShipPlacement[]) => {
+      const socket = socketRef.current;
+      const current = stateRef.current;
+      if (!socket || !current) return;
+      if (current.status !== 'placing') return;
+
+      setPending(true);
+      socket.emit('game:place-fleet', { gameId: current.id, ships }, (result) => {
+        setPending(false);
+        if (result.ok && result.state) {
+          updateState(result.state);
+          setError(null);
+        } else {
+          setError(result.error ?? 'Those ship positions could not be used.');
+        }
+      });
+    },
+    [updateState],
+  );
+
   const fire = useCallback((row: number, col: number) => {
     const socket = socketRef.current;
     const current = stateRef.current;
@@ -106,5 +131,14 @@ export function useGame() {
     });
   }, [updateState]);
 
-  return { state, connected, error, pending, newGame, fire, dismissError: () => setError(null) };
+  return {
+    state,
+    connected,
+    error,
+    pending,
+    newGame,
+    placeFleet,
+    fire,
+    dismissError: () => setError(null),
+  };
 }

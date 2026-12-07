@@ -2,7 +2,7 @@ export const BOARD_SIZE = 10;
 
 export type Orientation = 'horizontal' | 'vertical';
 export type ShotResult = 'miss' | 'hit' | 'sunk';
-export type GameStatus = 'playing' | 'won' | 'lost';
+export type GameStatus = 'placing' | 'playing' | 'won' | 'lost';
 export type Turn = 'player' | 'ai' | 'over';
 export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
 export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';
@@ -17,7 +17,7 @@ export interface ShipSpec {
   length: number;
 }
 
-/** Standard Battleship fleet: 17 occupied cells out of 100. */
+/** Standard Battleship fleet, largest first: 17 occupied cells out of 100. */
 export const FLEET: ShipSpec[] = [
   { name: 'Carrier', length: 5 },
   { name: 'Battleship', length: 4 },
@@ -25,6 +25,14 @@ export const FLEET: ShipSpec[] = [
   { name: 'Submarine', length: 3 },
   { name: 'Destroyer', length: 2 },
 ];
+
+/** Where the player wants one ship, anchored at its top-most/left-most cell. */
+export interface ShipPlacement {
+  name: string;
+  row: number;
+  col: number;
+  orientation: Orientation;
+}
 
 export interface Ship extends ShipSpec {
   cells: Coord[];

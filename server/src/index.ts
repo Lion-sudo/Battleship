@@ -4,7 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
 import { Game, type ActionResult } from './game/game.js';
-import type { GameState } from './game/types.js';
+import type { GameState, ShipPlacement } from './game/types.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -49,6 +49,26 @@ io.on('connection', (socket) => {
 
     ack({ ok: true, state: game.getState() });
   });
+
+  socket.on(
+    'game:place-fleet',
+    (payload: { gameId?: unknown; ships?: unknown }, ack: Ack) => {
+      if (typeof ack !== 'function') return;
+
+      const game = typeof payload?.gameId === 'string' ? games.get(payload.gameId) : undefined;
+      if (!game) {
+        ack({ ok: false, error: 'Game not found. Start a new game.' });
+        return;
+      }
+
+      if (!Array.isArray(payload.ships)) {
+        ack({ ok: false, error: 'Invalid fleet.' });
+        return;
+      }
+
+      ack(game.placeFleet(payload.ships as ShipPlacement[]));
+    },
+  );
 
   socket.on(
     'game:fire',

@@ -1,14 +1,87 @@
-import { BOARD_SIZE, FLEET, type Coord, type Ship, type ShipSpec, type ShotResult } from './types.js';
+import {
+  BOARD_SIZE,
+  FLEET,
+  type Coord,
+  type Orientation,
+  type Ship,
+  type ShipPlacement,
+  type ShipSpec,
+  type ShotResult,
+} from './types.js';
 
 const cellKey = (row: number, col: number): string => `${row},${col}`;
+
+export function inBounds(row: number, col: number): boolean {
+  return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
+}
+
+/** Cells covered by a ship anchored at row/col. May extend past the board; callers validate. */
+export function shipCells(row: number, col: number, length: number, orientation: Orientation): Coord[] {
+  return Array.from({ length }, (_, i) =>
+    orientation === 'horizontal' ? { row, col: col + i } : { row: row + i, col },
+  );
+}
+
+export type FleetResult = { ok: true; ships: Ship[] } | { ok: false; error: string };
+
+/** Validates a player-submitted fleet and turns it into ship objects. */
+export function buildFleet(placements: ShipPlacement[]): FleetResult {
+  if (!Array.isArray(placements) || placements.length !== FLEET.length) {
+    return { ok: false, error: 'Place all five ships before starting the battle.' };
+  }
+
+  const byName = new Map<string, ShipPlacement>();
+  for (const placement of placements) {
+    const name = placement?.name;
+    if (typeof name !== 'string' || byName.has(name)) {
+      return { ok: false, error: 'Each ship must be placed exactly once.' };
+    }
+    byName.set(name, placement);
+  }
+
+  const occupied = new Set<string>();
+  const ships: Ship[] = [];
+
+  for (const spec of FLEET) {
+    const placement = byName.get(spec.name);
+    if (!placement) return { ok: false, error: `The ${spec.name} has not been placed.` };
+    if (placement.orientation !== 'horizontal' && placement.orientation !== 'vertical') {
+      return { ok: false, error: `Invalid orientation for the ${spec.name}.` };
+    }
+    if (!Number.isInteger(placement.row) || !Number.isInteger(placement.col)) {
+      return { ok: false, error: `Invalid position for the ${spec.name}.` };
+    }
+
+    const cells = shipCells(placement.row, placement.col, spec.length, placement.orientation);
+    if (cells.some((c) => !inBounds(c.row, c.col))) {
+      return { ok: false, error: `The ${spec.name} does not fit inside the board.` };
+    }
+    if (cells.some((c) => occupied.has(cellKey(c.row, c.col)))) {
+      return { ok: false, error: `The ${spec.name} overlaps another ship.` };
+    }
+
+    for (const c of cells) occupied.add(cellKey(c.row, c.col));
+    ships.push({ name: spec.name, length: spec.length, cells, hits: 0 });
+  }
+
+  return { ok: true, ships };
+}
 
 export class Board {
   readonly size = BOARD_SIZE;
   readonly ships: Ship[] = [];
   readonly shots = new Set<string>();
 
-  constructor() {
-    this.placeFleet();
+  /** An empty board; pass ships to start with a fixed fleet. */
+  constructor(ships: Ship[] = []) {
+    this.ships.push(...ships);
+  }
+
+  /** Board with a randomly placed fleet (used for the AI). */
+  static random(): Board {
+    const board = new Board();
+    board.placeFleet();
+    return board;
   }
 
   /** Random, non-overlapping fleet placement. Retries the whole fleet if a ship cannot fit. */
@@ -29,9 +102,7 @@ export class Board {
       const maxCol = horizontal ? this.size - spec.length : this.size - 1;
       const row = Math.floor(Math.random() * (maxRow + 1));
       const col = Math.floor(Math.random() * (maxCol + 1));
-      const cells: Coord[] = Array.from({ length: spec.length }, (_, i) =>
-        horizontal ? { row, col: col + i } : { row: row + i, col },
-      );
+      const cells = shipCells(row, col, spec.length, horizontal ? 'horizontal' : 'vertical');
 
       if (cells.some((c) => occupied.has(cellKey(c.row, c.col)))) continue;
 
@@ -43,7 +114,7 @@ export class Board {
   }
 
   isInBounds(row: number, col: number): boolean {
-    return row >= 0 && row < this.size && col >= 0 && col < this.size;
+    return inBounds(row, col);
   }
 
   isShot(row: number, col: number): boolean {

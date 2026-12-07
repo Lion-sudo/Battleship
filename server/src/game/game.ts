@@ -1,4 +1,4 @@
-import { Board } from './board.js';
+import { Board, buildFleet } from './board.js';
 import {
   BOARD_SIZE,
   type Coord,
@@ -8,6 +8,7 @@ import {
   type GameStatus,
   type LogEntry,
   type OwnCell,
+  type ShipPlacement,
   type ShipView,
   type Turn,
 } from './types.js';
@@ -16,19 +17,33 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; error: 
 
 export class Game {
   readonly id: string;
-  readonly playerBoard: Board;
-  readonly aiBoard: Board;
-  status: GameStatus = 'playing';
+  /** Starts empty: the player's ships arrive with their submitted fleet. */
+  readonly playerBoard = new Board();
+  /** The AI places its fleet randomly and immediately. */
+  readonly aiBoard = Board.random();
+  status: GameStatus = 'placing';
   turn: Turn = 'player';
   readonly log: LogEntry[] = [];
 
-  constructor(id: string, playerBoard = new Board(), aiBoard = new Board()) {
+  constructor(id: string) {
     this.id = id;
-    this.playerBoard = playerBoard;
-    this.aiBoard = aiBoard;
+  }
+
+  /** Player-submitted fleet. Validated so no ship leaves the board or overlaps another. */
+  placeFleet(placements: ShipPlacement[]): ActionResult {
+    if (this.status !== 'placing') return { ok: false, error: 'Your fleet is already deployed.' };
+
+    const fleet = buildFleet(placements);
+    if (!fleet.ok) return fleet;
+
+    this.playerBoard.ships.push(...fleet.ships);
+    this.status = 'playing';
+    this.turn = 'player';
+    return { ok: true, state: this.getState() };
   }
 
   playerFire(row: number, col: number): ActionResult {
+    if (this.status === 'placing') return { ok: false, error: 'Deploy your fleet before firing.' };
     if (this.status !== 'playing') return { ok: false, error: 'This game is already over.' };
     if (this.turn !== 'player') return { ok: false, error: 'Wait for the enemy to finish its turn.' };
     if (!this.aiBoard.isInBounds(row, col)) return { ok: false, error: 'That shot is outside the board.' };

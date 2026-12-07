@@ -1,5 +1,23 @@
 export type ShotResult = 'miss' | 'hit' | 'sunk';
-export type GameStatus = 'playing' | 'won' | 'lost';
+export type GameStatus = 'placing' | 'playing' | 'won' | 'lost';
+export type Orientation = 'horizontal' | 'vertical';
+export const BOARD_SIZE = 10;
+
+/** Mirrors the server fleet: largest ship first. */
+export const FLEET = [
+  { name: 'Carrier', length: 5 },
+  { name: 'Battleship', length: 4 },
+  { name: 'Cruiser', length: 3 },
+  { name: 'Submarine', length: 3 },
+  { name: 'Destroyer', length: 2 },
+];
+
+export interface ShipPlacement {
+  name: string;
+  row: number;
+  col: number;
+  orientation: Orientation;
+}
 export type Turn = 'player' | 'ai' | 'over';
 export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
 export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';

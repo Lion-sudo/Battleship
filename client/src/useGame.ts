@@ -25,6 +25,8 @@ type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 export function useGame() {
   const socketRef = useRef<GameSocket | null>(null);
   const stateRef = useRef<GameState | null>(null);
+  // No game is created until the player picks a mode from the main menu.
+  const startedRef = useRef(false);
 
   const [state, setState] = useState<GameState | null>(null);
   const [connected, setConnected] = useState(false);
@@ -59,12 +61,12 @@ export function useGame() {
     });
     socketRef.current = socket;
 
-    // Every (re)connect starts a fresh server-side game — the previous one is
-    // discarded on disconnect. This also makes StrictMode's double mount safe.
+    // A reconnect starts a fresh server-side game — the previous one is
+    // discarded on disconnect. Before the player starts, stay on the menu.
     socket.on('connect', () => {
       setConnected(true);
       setError(null);
-      requestGame(socket);
+      if (startedRef.current) requestGame(socket);
     });
 
     socket.on('disconnect', () => {
@@ -87,7 +89,14 @@ export function useGame() {
     };
   }, [requestGame, updateState]);
 
+  const startGame = useCallback(() => {
+    startedRef.current = true;
+    const socket = socketRef.current;
+    if (socket?.connected) requestGame(socket);
+  }, [requestGame]);
+
   const newGame = useCallback(() => {
+    startedRef.current = true;
     const socket = socketRef.current;
     if (socket) requestGame(socket);
   }, [requestGame]);
@@ -136,6 +145,7 @@ export function useGame() {
     connected,
     error,
     pending,
+    startGame,
     newGame,
     placeFleet,
     fire,

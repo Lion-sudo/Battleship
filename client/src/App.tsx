@@ -1,12 +1,24 @@
+import { useState } from 'react';
 import { Board } from './components/Board';
 import { FleetList } from './components/FleetList';
+import { MainMenu } from './components/MainMenu';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { StatusBar } from './components/StatusBar';
 import { useGame } from './useGame';
 
 export default function App() {
-  const { state, connected, error, pending, newGame, placeFleet, fire, dismissError } = useGame();
+  const { state, connected, error, pending, startGame, newGame, placeFleet, fire, dismissError } = useGame();
+  const [screen, setScreen] = useState<'menu' | 'game'>('menu');
+  // Bumped to remount the placement screen with an empty board.
+  const [placementReset, setPlacementReset] = useState(0);
+
+  const placing = screen === 'game' && state?.status === 'placing';
+
+  const play = () => {
+    setScreen('game');
+    startGame();
+  };
 
   return (
     <div className="app">
@@ -16,14 +28,16 @@ export default function App() {
           <h1 className="title">Battleship</h1>
           <p className="subtitle">10 × 10 grid · one player vs the machine</p>
         </div>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={newGame}
-          disabled={!connected || pending}
-        >
-          {state ? 'New game' : 'Deploy fleet'}
-        </button>
+        {state ? (
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
+            disabled={!connected || pending}
+          >
+            {placing ? 'Clear board' : 'New game'}
+          </button>
+        ) : null}
       </header>
 
       {error ? (
@@ -35,14 +49,20 @@ export default function App() {
         </div>
       ) : null}
 
-      {!state ? (
+      {screen === 'menu' ? (
+        <MainMenu connected={connected} onPlay={play} />
+      ) : !state ? (
         <div className="loading">
           <span className={`loading__pulse${connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />
           <p>{connected ? 'Preparing your waters…' : 'Connecting to the fleet…'}</p>
           {!connected ? <p className="loading__hint">Waiting for the game server at the configured URL.</p> : null}
         </div>
       ) : state.status === 'placing' ? (
-        <Placement pending={pending} onDeploy={placeFleet} />
+        <Placement
+          key={`${state.id}:${placementReset}`}
+          pending={pending}
+          onDeploy={placeFleet}
+        />
       ) : (
         <>
           <StatusBar state={state} pending={pending} />

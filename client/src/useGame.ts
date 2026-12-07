@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import type { ActionResult, GameState } from './types';
+
+const SERVER_URL = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:4000';
+
+interface ServerToClientEvents {
+  'game:update': (state: GameState) => void;
+}
+
+interface ClientToServerEvents {
+  'game:create': (ack: (result: ActionResult) => void) => void;
+  'game:fire': (
+    payload: { gameId: string; row: number; col: number },
+    ack: (result: ActionResult) => void,
+  ) => void;
+}
+
+type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+export function useGame() {
+  const socketRef = useRef<GameSocket | null>(null);
+  const stateRef = useRef<GameState | null>(null);
+
+  const [state, setState] = useState<GameState | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const updateState = useCallback((next: GameState) => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
+
+  const requestGame = useCallback(
+    (socket: GameSocket) => {
+      setError(null);
+      setPending(true);
+      socket.emit('game:create', (result) => {
+        setPending(false);
+        if (result.ok && result.state) {
+          updateState(result.state);
+        } else {
+          setError(result.error ?? 'Could not start a new game.');
+        }
+      });
+    },
+    [updateState],
+  );
+
+  useEffect(() => {
+    setConnected(false);
+    const socket: GameSocket = io(SERVER_URL, {
+      transports: ['websocket', 'polling'],
+    });
+    socketRef.current = socket;
+
+    // Every (re)connect starts a fresh server-side game — the previous one is
+    // discarded on disconnect. This also makes StrictMode's double mount safe.
+    socket.on('connect', () => {
+      setConnected(true);
+      setError(null);
+      requestGame(socket);
+    });
+
+    socket.on('disconnect', () => {
+      setConnected(false);
+    });
+
+    socket.on('connect_error', () => {
+      setConnected(false);
+      setError(`Could not reach the game server at ${SERVER_URL}.`);
+    });
+
+    socket.on('game:update', (next) => {
+      updateState(next);
+    });
+
+    return () => {
+      socket.removeAllListeners();
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [requestGame, updateState]);
+
+  const newGame = useCallback(() => {
+    const socket = socketRef.current;
+    if (socket) requestGame(socket);
+  }, [requestGame]);
+
+  const fire = useCallback((row: number, col: number) => {
+    const socket = socketRef.current;
+    const current = stateRef.current;
+    if (!socket || !current) return;
+    if (current.status !== 'playing' || current.turn !== 'player') return;
+
+    setPending(true);
+    socket.emit('game:fire', { gameId: current.id, row, col }, (result) => {
+      setPending(false);
+      if (result.ok && result.state) {
+        updateState(result.state);
+        setError(null);
+      } else {
+        setError(result.error ?? 'That shot could not be fired.');
+      }
+    });
+  }, [updateState]);
+
+  return { state, connected, error, pending, newGame, fire, dismissError: () => setError(null) };
+}

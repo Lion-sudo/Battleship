@@ -1,0 +1,63 @@
+export const BOARD_SIZE = 10;
+
+export type Orientation = 'horizontal' | 'vertical';
+export type ShotResult = 'miss' | 'hit' | 'sunk';
+export type GameStatus = 'playing' | 'won' | 'lost';
+export type Turn = 'player' | 'ai' | 'over';
+export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
+export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';
+
+export interface Coord {
+  row: number;
+  col: number;
+}
+
+export interface ShipSpec {
+  name: string;
+  length: number;
+}
+
+/** Standard Battleship fleet: 17 occupied cells out of 100. */
+export const FLEET: ShipSpec[] = [
+  { name: 'Carrier', length: 5 },
+  { name: 'Battleship', length: 4 },
+  { name: 'Cruiser', length: 3 },
+  { name: 'Submarine', length: 3 },
+  { name: 'Destroyer', length: 2 },
+];
+
+export interface Ship extends ShipSpec {
+  cells: Coord[];
+  hits: number;
+}
+
+export interface ShipView {
+  name: string;
+  length: number;
+  sunk: boolean;
+}
+
+export interface EnemyShipView extends ShipView {
+  /** Only revealed once the ship is sunk. */
+  cells?: Coord[];
+}
+
+export interface LogEntry {
+  by: 'player' | 'ai';
+  row: number;
+  col: number;
+  result: ShotResult;
+  /** Set when the shot sank a ship. */
+  ship?: string;
+}
+
+export interface GameState {
+  id: string;
+  status: GameStatus;
+  turn: Turn;
+  playerBoard: { size: number; cells: OwnCell[][] };
+  enemyBoard: { size: number; cells: EnemyCell[][] };
+  playerShips: ShipView[];
+  enemyShips: EnemyShipView[];
+  log: LogEntry[];
+}

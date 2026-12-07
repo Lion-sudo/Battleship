@@ -1,0 +1,109 @@
+import { Board } from './components/Board';
+import { FleetList } from './components/FleetList';
+import { ShotLog } from './components/ShotLog';
+import { StatusBar } from './components/StatusBar';
+import { useGame } from './useGame';
+
+export default function App() {
+  const { state, connected, error, pending, newGame, fire, dismissError } = useGame();
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div>
+          <p className="eyebrow">Naval command</p>
+          <h1 className="title">Battleship</h1>
+          <p className="subtitle">10 × 10 grid · one player vs the machine</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={newGame}
+          disabled={!connected || pending}
+        >
+          {state ? 'New game' : 'Deploy fleet'}
+        </button>
+      </header>
+
+      {error ? (
+        <div className="banner banner--error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="banner__dismiss" onClick={dismissError} aria-label="Dismiss error">
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      {!state ? (
+        <div className="loading">
+          <span className={`loading__pulse${connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />
+          <p>{connected ? 'Positioning ships on the grid…' : 'Connecting to the fleet…'}</p>
+          {!connected ? <p className="loading__hint">Waiting for the game server at the configured URL.</p> : null}
+        </div>
+      ) : (
+        <>
+          <StatusBar state={state} pending={pending} />
+
+          <main className="boards">
+            <section className="panel" aria-labelledby="enemy-heading">
+              <div className="panel__head">
+                <h2 id="enemy-heading" className="panel-title">
+                  Enemy waters
+                </h2>
+                <span className="panel-hint">
+                  {state.status === 'playing' && state.turn === 'player'
+                    ? 'Click a cell to fire'
+                    : 'Awaiting orders'}
+                </span>
+              </div>
+              <Board
+                cells={state.enemyBoard.cells}
+                variant="enemy"
+                interactive={state.status === 'playing' && state.turn === 'player' && !pending}
+                onFire={fire}
+              />
+              <FleetList ships={state.enemyShips} />
+            </section>
+
+            <section className="panel" aria-labelledby="fleet-heading">
+              <div className="panel__head">
+                <h2 id="fleet-heading" className="panel-title">
+                  Your fleet
+                </h2>
+                <span className="panel-hint">Incoming fire marked in red</span>
+              </div>
+              <Board cells={state.playerBoard.cells} variant="own" />
+              <FleetList ships={state.playerShips} />
+            </section>
+          </main>
+
+          <div className="meta">
+            <ShotLog log={state.log} />
+            <section className="legend">
+              <h2 className="panel-title">Legend</h2>
+              <ul className="legend__list">
+                <li>
+                  <span className="legend__swatch legend__swatch--ship" /> Your ship
+                </li>
+                <li>
+                  <span className="legend__swatch legend__swatch--hit" /> Hit
+                </li>
+                <li>
+                  <span className="legend__swatch legend__swatch--miss" /> Miss
+                </li>
+                <li>
+                  <span className="legend__swatch legend__swatch--sunk" /> Sunk
+                </li>
+              </ul>
+            </section>
+          </div>
+        </>
+      )}
+
+      <footer className="footer">
+        Server-authoritative · <span className={connected ? 'dot dot--online' : 'dot dot--offline'} />{' '}
+        {connected ? 'connected' : 'offline'}
+      </footer>
+    </div>
+  );
+}

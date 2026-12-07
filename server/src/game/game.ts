@@ -1,0 +1,130 @@
+import { Board } from './board.js';
+import {
+  BOARD_SIZE,
+  type Coord,
+  type EnemyCell,
+  type EnemyShipView,
+  type GameState,
+  type GameStatus,
+  type LogEntry,
+  type OwnCell,
+  type ShipView,
+  type Turn,
+} from './types.js';
+
+export type ActionResult = { ok: true; state: GameState } | { ok: false; error: string };
+
+export class Game {
+  readonly id: string;
+  readonly playerBoard: Board;
+  readonly aiBoard: Board;
+  status: GameStatus = 'playing';
+  turn: Turn = 'player';
+  readonly log: LogEntry[] = [];
+
+  constructor(id: string, playerBoard = new Board(), aiBoard = new Board()) {
+    this.id = id;
+    this.playerBoard = playerBoard;
+    this.aiBoard = aiBoard;
+  }
+
+  playerFire(row: number, col: number): ActionResult {
+    if (this.status !== 'playing') return { ok: false, error: 'This game is already over.' };
+    if (this.turn !== 'player') return { ok: false, error: 'Wait for the enemy to finish its turn.' };
+    if (!this.aiBoard.isInBounds(row, col)) return { ok: false, error: 'That shot is outside the board.' };
+    if (this.aiBoard.isShot(row, col)) return { ok: false, error: 'You already fired at that cell.' };
+
+    const { result, ship } = this.aiBoard.fire(row, col);
+    this.log.push({ by: 'player', row, col, result, ship: result === 'sunk' ? ship?.name : undefined });
+
+    if (this.aiBoard.allSunk) {
+      this.status = 'won';
+      this.turn = 'over';
+    } else {
+      this.turn = 'ai';
+    }
+
+    return { ok: true, state: this.getState() };
+  }
+
+  /** Simple AI: fires at a uniformly random cell it has not tried yet. */
+  aiFire(): void {
+    if (this.status !== 'playing' || this.turn !== 'ai') return;
+
+    const candidates = this.playerBoard.untriedCells();
+    if (candidates.length === 0) return;
+
+    const target = candidates[Math.floor(Math.random() * candidates.length)] as Coord;
+    const { result, ship } = this.playerBoard.fire(target.row, target.col);
+    this.log.push({
+      by: 'ai',
+      row: target.row,
+      col: target.col,
+      result,
+      ship: result === 'sunk' ? ship?.name : undefined,
+    });
+
+    if (this.playerBoard.allSunk) {
+      this.status = 'lost';
+      this.turn = 'over';
+    } else {
+      this.turn = 'player';
+    }
+  }
+
+  getState(): GameState {
+    const playerCells: OwnCell[][] = [];
+    const enemyCells: EnemyCell[][] = [];
+
+    for (let row = 0; row < BOARD_SIZE; row++) {
+      const ownRow: OwnCell[] = [];
+      const enemyRow: EnemyCell[] = [];
+
+      for (let col = 0; col < BOARD_SIZE; col++) {
+        const ownShip = this.playerBoard.shipAt(row, col);
+        const ownShot = this.playerBoard.isShot(row, col);
+        if (ownShip) ownRow.push(ownShot ? 'hit' : 'ship');
+        else ownRow.push(ownShot ? 'miss' : 'empty');
+
+        const enemyShip = this.aiBoard.shipAt(row, col);
+        const enemyShot = this.aiBoard.isShot(row, col);
+        if (enemyShip) {
+          if (this.aiBoard.isSunk(enemyShip)) enemyRow.push('sunk');
+          else enemyRow.push(enemyShot ? 'hit' : 'unknown');
+        } else {
+          enemyRow.push(enemyShot ? 'miss' : 'unknown');
+        }
+      }
+
+      playerCells.push(ownRow);
+      enemyCells.push(enemyRow);
+    }
+
+    const playerShips: ShipView[] = this.playerBoard.ships.map((ship) => ({
+      name: ship.name,
+      length: ship.length,
+      sunk: this.playerBoard.isSunk(ship),
+    }));
+
+    const enemyShips: EnemyShipView[] = this.aiBoard.ships.map((ship) => {
+      const sunk = this.aiBoard.isSunk(ship);
+      return {
+        name: ship.name,
+        length: ship.length,
+        sunk,
+        ...(sunk ? { cells: ship.cells } : {}),
+      };
+    });
+
+    return {
+      id: this.id,
+      status: this.status,
+      turn: this.turn,
+      playerBoard: { size: BOARD_SIZE, cells: playerCells },
+      enemyBoard: { size: BOARD_SIZE, cells: enemyCells },
+      playerShips,
+      enemyShips,
+      log: [...this.log],
+    };
+  }
+}

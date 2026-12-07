@@ -1,6 +1,7 @@
 import { Board, buildFleet } from './board.js';
 import {
   BOARD_SIZE,
+  PLAYER_TURN_MS,
   type Coord,
   type EnemyCell,
   type EnemyShipView,
@@ -23,6 +24,8 @@ export class Game {
   readonly aiBoard = Board.random();
   status: GameStatus = 'placing';
   turn: Turn = 'player';
+  /** Set whenever the clock starts running on the player's turn. */
+  turnEndsAt: number | null = null;
   readonly log: LogEntry[] = [];
 
   constructor(id: string) {
@@ -39,6 +42,7 @@ export class Game {
     this.playerBoard.ships.push(...fleet.ships);
     this.status = 'playing';
     this.turn = 'player';
+    this.turnEndsAt = Date.now() + PLAYER_TURN_MS;
     return { ok: true, state: this.getState() };
   }
 
@@ -55,11 +59,25 @@ export class Game {
     if (this.aiBoard.allSunk) {
       this.status = 'won';
       this.turn = 'over';
+      this.turnEndsAt = null;
     } else {
       this.turn = 'ai';
+      this.turnEndsAt = null;
     }
 
     return { ok: true, state: this.getState() };
+  }
+
+  /** Fires for the player at a random untried cell — used when their turn times out. */
+  playerFireRandom(): ActionResult {
+    if (this.status !== 'playing') return { ok: false, error: 'This game is already over.' };
+    if (this.turn !== 'player') return { ok: false, error: 'It is not the player\'s turn.' };
+
+    const candidates = this.aiBoard.untriedCells();
+    if (candidates.length === 0) return { ok: false, error: 'No cells left to fire at.' };
+
+    const target = candidates[Math.floor(Math.random() * candidates.length)] as Coord;
+    return this.playerFire(target.row, target.col);
   }
 
   /** Simple AI: fires at a uniformly random cell it has not tried yet. */
@@ -82,8 +100,10 @@ export class Game {
     if (this.playerBoard.allSunk) {
       this.status = 'lost';
       this.turn = 'over';
+      this.turnEndsAt = null;
     } else {
       this.turn = 'player';
+      this.turnEndsAt = Date.now() + PLAYER_TURN_MS;
     }
   }
 
@@ -135,6 +155,7 @@ export class Game {
       id: this.id,
       status: this.status,
       turn: this.turn,
+      turnEndsAt: this.turnEndsAt,
       playerBoard: { size: BOARD_SIZE, cells: playerCells },
       enemyBoard: { size: BOARD_SIZE, cells: enemyCells },
       playerShips,

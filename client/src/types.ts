@@ -49,6 +49,8 @@ export interface GameState {
   id: string;
   status: GameStatus;
   turn: Turn;
+  /** Server clock (epoch ms) for when the player's turn runs out; null otherwise. */
+  turnEndsAt: number | null;
   playerBoard: { size: number; cells: OwnCell[][] };
   enemyBoard: { size: number; cells: EnemyCell[][] };
   playerShips: ShipView[];

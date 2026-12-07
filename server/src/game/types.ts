@@ -4,6 +4,9 @@ export type Orientation = 'horizontal' | 'vertical';
 export type ShotResult = 'miss' | 'hit' | 'sunk';
 export type GameStatus = 'placing' | 'playing' | 'won' | 'lost';
 export type Turn = 'player' | 'ai' | 'over';
+
+/** How long the player has to fire before a random shot is fired for them. */
+export const PLAYER_TURN_MS = 10_000;
 export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
 export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';
 
@@ -63,6 +66,8 @@ export interface GameState {
   id: string;
   status: GameStatus;
   turn: Turn;
+  /** Epoch ms when the player's turn runs out; null while it is not their turn. */
+  turnEndsAt: number | null;
   playerBoard: { size: number; cells: OwnCell[][] };
   enemyBoard: { size: number; cells: EnemyCell[][] };
   playerShips: ShipView[];

@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import cors from 'cors';
 import express from 'express';
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import { Game, type ActionResult } from './game/game.js';
-import type { GameState, ShipPlacement } from './game/types.js';
+import { PLAYER_TURN_MS, type GameState, type ShipPlacement } from './game/types.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -34,7 +34,46 @@ const io = new Server(server, {
 
 const games = new Map<string, Game>();
 
+/** One pending timeout per game, covering whichever side is on the clock. */
+const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
 type Ack = (result: ActionResult) => void;
+
+function clearTurnTimer(gameId: string) {
+  const timer = turnTimers.get(gameId);
+  if (!timer) return;
+  clearTimeout(timer);
+  turnTimers.delete(gameId);
+}
+
+function sendState(game: Game, socket: Socket) {
+  if (socket.connected) socket.emit('game:update', game.getState() satisfies GameState);
+}
+
+/**
+ * Drives the clock for whichever side is to act. The player gets
+ * {@link PLAYER_TURN_MS}; if they do not fire in time a random shot is fired for
+ * them. The AI replies after a short pause so the player can follow the log.
+ */
+function scheduleTurn(game: Game, socket: Socket) {
+  clearTurnTimer(game.id);
+  if (games.get(game.id) !== game || game.status !== 'playing') return;
+
+  const isPlayer = game.turn === 'player';
+
+  const timer = setTimeout(() => {
+    turnTimers.delete(game.id);
+    if (games.get(game.id) !== game) return;
+
+    if (isPlayer) game.playerFireRandom();
+    else game.aiFire();
+
+    sendState(game, socket);
+    scheduleTurn(game, socket);
+  }, isPlayer ? PLAYER_TURN_MS : AI_TURN_DELAY_MS);
+
+  turnTimers.set(game.id, timer);
+}
 
 io.on('connection', (socket) => {
   let gameId: string | null = null;
@@ -42,7 +81,10 @@ io.on('connection', (socket) => {
   socket.on('game:create', (ack: Ack) => {
     if (typeof ack !== 'function') return;
 
-    if (gameId) games.delete(gameId);
+    if (gameId) {
+      clearTurnTimer(gameId);
+      games.delete(gameId);
+    }
     const game = new Game(randomUUID());
     games.set(game.id, game);
     gameId = game.id;
@@ -66,7 +108,9 @@ io.on('connection', (socket) => {
         return;
       }
 
-      ack(game.placeFleet(payload.ships as ShipPlacement[]));
+      const result = game.placeFleet(payload.ships as ShipPlacement[]);
+      ack(result);
+      if (result.ok) scheduleTurn(game, socket);
     },
   );
 
@@ -87,24 +131,21 @@ io.on('connection', (socket) => {
         return;
       }
 
+      clearTurnTimer(game.id);
       const result = game.playerFire(row as number, col as number);
       ack(result);
       if (!result.ok || game.status !== 'playing') return;
 
-      // Server-authoritative AI reply. Kept inside the socket so a disconnected
+      // Server-authoritative reply. Kept inside the socket so a disconnected
       // player's game is discarded rather than resolved.
-      setTimeout(() => {
-        if (games.get(game.id) !== game) return;
-        game.aiFire();
-        if (socket.connected) {
-          socket.emit('game:update', game.getState() satisfies GameState);
-        }
-      }, AI_TURN_DELAY_MS);
+      scheduleTurn(game, socket);
     },
   );
 
   socket.on('disconnect', () => {
-    if (gameId) games.delete(gameId);
+    if (!gameId) return;
+    clearTurnTimer(gameId);
+    games.delete(gameId);
   });
 });
 

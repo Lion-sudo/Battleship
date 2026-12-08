@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Backdrop } from './components/Backdrop';
 import { Board } from './components/Board';
 import { FleetList } from './components/FleetList';
 import { MainMenu } from './components/MainMenu';
@@ -6,14 +7,26 @@ import { ModeSelect } from './components/ModeSelect';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { StatusBar } from './components/StatusBar';
+import { ThemeToggle } from './components/ThemeToggle';
 import { useGame } from './useGame';
 import type { AiKind } from './types';
+import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
 
 export default function App() {
   const { state, connected, error, pending, startGame, newGame, quitGame, placeFleet, fire, dismissError } = useGame();
   const [screen, setScreen] = useState<'menu' | 'mode' | 'game'>('menu');
   // Bumped to remount the placement screen with an empty board.
   const [placementReset, setPlacementReset] = useState(0);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  // index.html already set the attribute before paint; this keeps them in step.
+  useEffect(() => applyTheme(theme), [theme]);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    rememberTheme(next);
+    setTheme(next);
+  };
 
   const placing = screen === 'game' && state?.status === 'placing';
 
@@ -29,30 +42,35 @@ export default function App() {
 
   return (
     <div className="app">
+      <Backdrop />
       <header className="header">
-        <div>
-          <p className="eyebrow">Naval command</p>
-          <h1 className="title">Battleship</h1>
+        <div className="header__brand">
+          <h1 className="title">
+            Battle<span className="title__word">Ship</span>
+          </h1>
           <p className="subtitle">
             10 × 10 grid · one player vs{' '}
             {state ? (state.aiKind === 'smart' ? 'the smart AI' : 'the random AI') : 'the machine'}
           </p>
         </div>
-        {state ? (
-          <div className="header__actions">
-            <button type="button" className="btn" onClick={quit}>
-              Quit
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
-              disabled={!connected || pending}
-            >
-              {placing ? 'Clear board' : 'New game'}
-            </button>
-          </div>
-        ) : null}
+        <div className="header__right">
+          {state ? (
+            <div className="header__actions">
+              <button type="button" className="btn" onClick={quit}>
+                Quit
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
+                disabled={!connected || pending}
+              >
+                {placing ? 'Clear board' : 'New game'}
+              </button>
+            </div>
+          ) : null}
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </header>
 
       {error ? (

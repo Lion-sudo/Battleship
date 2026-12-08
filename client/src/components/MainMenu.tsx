@@ -15,7 +15,6 @@ function BattleshipMark() {
       <g fill="currentColor">
         <path d="M30.4 13h3.2v15h-3.2z" />
         <path d="M23 20h18v2.4H23z" />
-        <path d="M34 10h3v4h-3z" />
         <path d="M25.5 27h13v10h-13z" />
         <path d="M27.5 24h9v3h-9z" />
         <path d="M14 32h8.5v5H14z" />

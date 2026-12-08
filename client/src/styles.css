@@ -204,6 +204,76 @@ button {
   animation-delay: -32s;
 }
 
+/* Warships on patrol: drift across the harbour, bobbing as they go. */
+.backdrop__ship {
+  position: absolute;
+  color: var(--ship);
+  opacity: 0.11;
+  animation: ship-sail linear infinite;
+}
+
+.backdrop__ship svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: ship-bob 9s ease-in-out infinite;
+}
+
+.backdrop__ship--a {
+  left: 10%;
+  bottom: 11vh;
+  width: clamp(180px, 20vw, 300px);
+  animation-duration: 150s;
+  animation-delay: -34s;
+}
+
+.backdrop__ship--b {
+  left: 64%;
+  bottom: 18vh;
+  width: clamp(110px, 12vw, 180px);
+  opacity: 0.07;
+  animation-duration: 220s;
+  animation-delay: -120s;
+}
+
+/* Three bands of swell sliding at different speeds. */
+.backdrop__wave {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: 200%;
+  color: var(--line-strong);
+  animation: wave-roll linear infinite;
+}
+
+.backdrop__wave svg {
+  flex: none;
+  width: 50%;
+  height: 100%;
+}
+
+.backdrop__wave--far {
+  bottom: 15vh;
+  height: 9vh;
+  opacity: 0.24;
+  animation-duration: 54s;
+}
+
+.backdrop__wave--mid {
+  bottom: 7vh;
+  height: 10vh;
+  opacity: 0.32;
+  animation-duration: 39s;
+  animation-direction: reverse;
+}
+
+.backdrop__wave--near {
+  bottom: -1vh;
+  height: 12vh;
+  opacity: 0.4;
+  animation-duration: 28s;
+}
+
 .backdrop__glyph {
   position: absolute;
   right: 2vw;
@@ -255,6 +325,34 @@ button {
   }
   to {
     transform: translate3d(160vw, 0, 0);
+  }
+}
+
+@keyframes wave-roll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ship-sail {
+  from {
+    transform: translate3d(-40vw, 0, 0);
+  }
+  to {
+    transform: translate3d(110vw, 0, 0);
+  }
+}
+
+@keyframes ship-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.7deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(0.7deg);
   }
 }
 
@@ -1615,6 +1713,14 @@ button {
   .backdrop__glyph {
     opacity: 0.08;
   }
+
+  .backdrop__ship--b {
+    display: none;
+  }
+
+  .backdrop__wave--far {
+    opacity: 0.18;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1672,5 +1778,11 @@ button {
 
   .backdrop__ember {
     display: none;
+  }
+
+  /* Park the ships and swell instead of leaving them stranded off-screen. */
+  .backdrop__ship,
+  .backdrop__wave {
+    animation: none !important;
   }
 }

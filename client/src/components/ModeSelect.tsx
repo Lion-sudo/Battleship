@@ -53,9 +53,6 @@ export function ModeSelect({ connected, onSelect, onBack }: ModeSelectProps) {
         <button type="button" className="btn" onClick={onBack}>
           Back
         </button>
-        <p className="menu__status">
-          {connected ? 'Game server online' : 'Connecting to the game server…'}
-        </p>
       </div>
     </main>
   );

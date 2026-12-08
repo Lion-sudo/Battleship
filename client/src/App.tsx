@@ -10,7 +10,7 @@ import { useGame } from './useGame';
 import type { AiKind } from './types';
 
 export default function App() {
-  const { state, connected, error, pending, startGame, newGame, placeFleet, fire, dismissError } = useGame();
+  const { state, connected, error, pending, startGame, newGame, quitGame, placeFleet, fire, dismissError } = useGame();
   const [screen, setScreen] = useState<'menu' | 'mode' | 'game'>('menu');
   // Bumped to remount the placement screen with an empty board.
   const [placementReset, setPlacementReset] = useState(0);
@@ -20,6 +20,11 @@ export default function App() {
   const play = (aiKind: AiKind) => {
     setScreen('game');
     startGame(aiKind);
+  };
+
+  const quit = () => {
+    quitGame();
+    setScreen('menu');
   };
 
   return (
@@ -34,14 +39,19 @@ export default function App() {
           </p>
         </div>
         {state ? (
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
-            disabled={!connected || pending}
-          >
-            {placing ? 'Clear board' : 'New game'}
-          </button>
+          <div className="header__actions">
+            <button type="button" className="btn" onClick={quit}>
+              Quit
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
+              disabled={!connected || pending}
+            >
+              {placing ? 'Clear board' : 'New game'}
+            </button>
+          </div>
         ) : null}
       </header>
 

@@ -18,6 +18,7 @@ interface ClientToServerEvents {
     payload: { gameId: string; row: number; col: number },
     ack: (result: ActionResult) => void,
   ) => void;
+  'game:quit': (payload: { gameId: string }) => void;
 }
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -107,6 +108,19 @@ export function useGame() {
     if (socket) requestGame(socket, aiKindRef.current);
   }, [requestGame]);
 
+  const quitGame = useCallback(() => {
+    // Leave the game behind and go back to the menu; the server drops it (and
+    // its turn timers) so no further updates arrive.
+    startedRef.current = false;
+    const socket = socketRef.current;
+    const current = stateRef.current;
+    stateRef.current = null;
+    setState(null);
+    setPending(false);
+    setError(null);
+    if (socket?.connected && current) socket.emit('game:quit', { gameId: current.id });
+  }, []);
+
   const placeFleet = useCallback(
     (ships: ShipPlacement[]) => {
       const socket = socketRef.current;
@@ -153,6 +167,7 @@ export function useGame() {
     pending,
     startGame,
     newGame,
+    quitGame,
     placeFleet,
     fire,
     dismissError: () => setError(null),

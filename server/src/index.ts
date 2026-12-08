@@ -150,6 +150,15 @@ io.on('connection', (socket) => {
     },
   );
 
+  // Leaving a game for the menu drops it server-side so its timers stop and no
+  // further updates reach the player.
+  socket.on('game:quit', (payload: { gameId?: unknown } = {}) => {
+    if (!gameId || payload.gameId !== gameId) return;
+    clearTurnTimer(gameId);
+    games.delete(gameId);
+    gameId = null;
+  });
+
   socket.on('disconnect', () => {
     if (!gameId) return;
     clearTurnTimer(gameId);

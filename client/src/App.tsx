@@ -48,10 +48,7 @@ export default function App() {
           <h1 className="title">
             Battle<span className="title__word">Ship</span>
           </h1>
-          <p className="subtitle">
-            10 × 10 grid · one player vs{' '}
-            {state ? (state.aiKind === 'smart' ? 'the smart AI' : 'the random AI') : 'the machine'}
-          </p>
+          <p className="subtitle">Win at all costs.</p>
         </div>
         <div className="header__right">
           {state ? (

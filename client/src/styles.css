@@ -602,15 +602,18 @@ button {
   line-height: 1;
 }
 
+/* "Sink" burns red; "sunk" falls away into gold — the verdict after the blow. */
+.menu__sink {
+  color: var(--accent);
+  text-shadow: 0 0 32px var(--accent-soft), 0 0 2px var(--accent-soft);
+}
+
 .menu__headline em {
   font-style: normal;
   font-family: var(--font-cn);
   font-weight: 700;
   letter-spacing: -0.01em;
-  background: linear-gradient(100deg, var(--accent), var(--gold));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--gold);
 }
 
 .menu__blurb {
@@ -621,27 +624,29 @@ button {
   color: var(--muted);
 }
 
-/* A red seal (印章), tilted like a stamp pressed onto the page. */
-.menu__seal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+/* A red battleship stamp, tilted like a seal pressed onto the page. */
+.menu__mark {
+  display: grid;
+  place-items: center;
   flex: none;
-  width: 84px;
-  height: 84px;
-  padding: 6px;
+  width: 92px;
+  height: 92px;
+  padding: 8px;
   border: 2px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--accent);
-  font-family: var(--font-cn);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1;
   transform: rotate(-4deg);
   box-shadow: 0 0 0 3px var(--accent-soft);
-  opacity: 0.9;
+  opacity: 0.92;
+}
+
+.menu__mark-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.menu__mark-icon path {
+  vector-effect: non-scaling-stroke;
 }
 
 .menu__cta {
@@ -1596,10 +1601,10 @@ button {
     gap: 20px;
   }
 
-  .menu__seal {
-    width: 64px;
-    height: 64px;
-    font-size: 1.2rem;
+  .menu__mark {
+    width: 72px;
+    height: 72px;
+    padding: 6px;
   }
 
   .backdrop__radar {

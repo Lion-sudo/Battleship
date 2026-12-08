@@ -1,6 +1,8 @@
 interface MainMenuProps {
   connected: boolean;
+  activeRooms: number;
   onPlay: () => void;
+  onMultiplayer: () => void;
 }
 
 const STATS = [
@@ -35,7 +37,7 @@ function BattleshipMark() {
   );
 }
 
-export function MainMenu({ connected, onPlay }: MainMenuProps) {
+export function MainMenu({ connected, activeRooms, onPlay, onMultiplayer }: MainMenuProps) {
   return (
     <main className="menu">
       <div className="menu__panel">
@@ -57,7 +59,14 @@ export function MainMenu({ connected, onPlay }: MainMenuProps) {
           <button type="button" className="btn btn--primary menu__play" onClick={onPlay} disabled={!connected}>
             <span>Play vs AI</span>
           </button>
+          <button type="button" className="btn menu__play" onClick={onMultiplayer} disabled={!connected}>
+            <span>Multiplayer</span>
+          </button>
         </div>
+
+        <p className="menu__rooms">
+          Active rooms: <strong>{activeRooms}</strong>
+        </p>
 
         <ul className="menu__stats">
           {STATS.map((stat) => (

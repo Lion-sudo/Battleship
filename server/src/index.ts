@@ -5,6 +5,8 @@ import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { Game, type ActionResult } from './game/game.js';
 import { PLAYER_TURN_MS, type AiKind, type GameState, type ShipPlacement } from './game/types.js';
+import { RoomManager } from './multiplayer/roomManager.js';
+import { registerMultiplayer } from './multiplayer/socket.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -20,7 +22,7 @@ app.use(cors({ origin: CLIENT_ORIGINS }));
 app.use(express.json());
 
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, games: games.size, uptime: Math.round(process.uptime()) });
+  res.json({ ok: true, games: games.size, activeRooms: rooms.getActiveRoomCount(), uptime: Math.round(process.uptime()) });
 });
 
 app.get('/', (_req, res) => {
@@ -36,6 +38,9 @@ const games = new Map<string, Game>();
 
 /** One pending timeout per game, covering whichever side is on the clock. */
 const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Private two-player rooms. Notification callbacks are installed below. */
+const rooms = new RoomManager();
 
 type Ack = (result: ActionResult) => void;
 
@@ -76,6 +81,25 @@ function scheduleTurn(game: Game, socket: Socket) {
 
   turnTimers.set(game.id, timer);
 }
+
+const limiters = registerMultiplayer(io, rooms);
+
+/**
+ * Housekeeping: drop stale WAITING/FINISHED rooms and prune rate-limit buckets.
+ * PLACING and PLAYING rooms are untouched — their own timers keep the game moving.
+ */
+const housekeeping = setInterval(() => {
+  rooms.tick();
+  limiters.create.sweep(10 * 60_000);
+  limiters.join.sweep(60_000);
+}, 30_000);
+housekeeping.unref();
+
+/** Keep the menu's "active rooms" counter fresh even when nothing changes. */
+const statsBroadcast = setInterval(() => {
+  io.emit('public_stats', { activeRooms: rooms.getActiveRoomCount() });
+}, 10_000);
+statsBroadcast.unref();
 
 io.on('connection', (socket) => {
   let gameId: string | null = null;

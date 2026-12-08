@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cellKey, cellsFor, isInside, occupiedBy, placementCells } from '../placement';
 import { FLEET, type Coord, type Orientation, type ShipPlacement } from '../types';
+import { useCountdown } from '../useCountdown';
 import { PlacementBoard } from './PlacementBoard';
 
 interface PlacementProps {
   pending: boolean;
   onDeploy: (ships: ShipPlacement[]) => void;
+  /** Multiplayer only: server clock for the end of the placement phase. */
+  deadline?: number | null;
 }
 
 const firstEmpty = (ships: (ShipPlacement | null)[]): number | null => {
@@ -29,7 +32,7 @@ const isPlaceable = (
   return !cells.some((cell) => occupied.has(cellKey(cell.row, cell.col)));
 };
 
-export function Placement({ pending, onDeploy }: PlacementProps) {
+export function Placement({ pending, onDeploy, deadline = null }: PlacementProps) {
   // One slot per fleet ship, largest first; the player fills them in order.
   const [ships, setShips] = useState<(ShipPlacement | null)[]>(() => FLEET.map(() => null));
   const [active, setActive] = useState<number | null>(0);
@@ -38,6 +41,8 @@ export function Placement({ pending, onDeploy }: PlacementProps) {
 
   const allPlaced = ships.every((ship) => ship !== null);
   const activeSpec = active === null ? null : FLEET[active];
+  // Multiplayer rooms auto-place whatever is left when this reaches zero.
+  const secondsLeft = useCountdown(deadline);
 
   const [touchFirst] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches,
@@ -176,6 +181,11 @@ export function Placement({ pending, onDeploy }: PlacementProps) {
                 ? `Place your ${activeSpec.name} (${activeSpec.length} cells). Ships are placed from largest to smallest.`
                 : 'All ships placed.'}
           </p>
+          {secondsLeft !== null ? (
+            <p className={`status__detail placement-clock${secondsLeft <= 10 ? ' placement-clock--urgent' : ''}`}>
+              Auto-placing remaining ships in {secondsLeft}s.
+            </p>
+          ) : null}
         </div>
       </section>
 

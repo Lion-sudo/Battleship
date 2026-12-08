@@ -4,17 +4,24 @@ import { Board } from './components/Board';
 import { FleetList } from './components/FleetList';
 import { MainMenu } from './components/MainMenu';
 import { ModeSelect } from './components/ModeSelect';
+import { MultiplayerGame } from './components/MultiplayerGame';
+import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { StatusBar } from './components/StatusBar';
 import { ThemeToggle } from './components/ThemeToggle';
+import { useCountdown } from './useCountdown';
 import { useGame } from './useGame';
+import { useMultiplayer } from './useMultiplayer';
 import type { AiKind } from './types';
 import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
 
+type Screen = 'menu' | 'mode' | 'multiplayer' | 'game';
+
 export default function App() {
-  const { state, connected, error, pending, startGame, newGame, quitGame, placeFleet, fire, dismissError } = useGame();
-  const [screen, setScreen] = useState<'menu' | 'mode' | 'game'>('menu');
+  const game = useGame();
+  const multi = useMultiplayer();
+  const [screen, setScreen] = useState<Screen>('menu');
   // Bumped to remount the placement screen with an empty board.
   const [placementReset, setPlacementReset] = useState(0);
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -22,21 +29,42 @@ export default function App() {
   // index.html already set the attribute before paint; this keeps them in step.
   useEffect(() => applyTheme(theme), [theme]);
 
+  // A reload inside the reconnect window restores the room; follow it back to
+  // the multiplayer screen instead of leaving the player on the menu.
+  useEffect(() => {
+    if (multi.view && screen === 'menu') setScreen('multiplayer');
+  }, [multi.view, screen]);
+
   const toggleTheme = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     rememberTheme(next);
     setTheme(next);
   };
 
+  const state = game.state;
+  const view = multi.view;
   const placing = screen === 'game' && state?.status === 'placing';
+  const roomPlacing = screen === 'multiplayer' && view?.state === 'PLACING';
+  const placementSeconds = useCountdown(roomPlacing ? view?.placementEndsAt ?? null : null);
+
+  const error = game.error ?? multi.error;
+  const dismissError = () => {
+    game.dismissError();
+    multi.dismissError();
+  };
 
   const play = (aiKind: AiKind) => {
     setScreen('game');
-    startGame(aiKind);
+    game.startGame(aiKind);
   };
 
   const quit = () => {
-    quitGame();
+    game.quitGame();
+    setScreen('menu');
+  };
+
+  const leaveMultiplayer = () => {
+    multi.leaveRoom();
     setScreen('menu');
   };
 
@@ -51,7 +79,7 @@ export default function App() {
           <p className="subtitle">Win at all costs.</p>
         </div>
         <div className="header__right">
-          {state ? (
+          {screen === 'game' && state ? (
             <div className="header__actions">
               <button type="button" className="btn" onClick={quit}>
                 Quit
@@ -59,11 +87,21 @@ export default function App() {
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={placing ? () => setPlacementReset((n) => n + 1) : newGame}
-                disabled={!connected || pending}
+                onClick={placing ? () => setPlacementReset((n) => n + 1) : game.newGame}
+                disabled={!game.connected || game.pending}
               >
                 {placing ? 'Clear board' : 'New game'}
               </button>
+            </div>
+          ) : null}
+          {screen === 'multiplayer' && view ? (
+            <div className="header__actions">
+              <button type="button" className="btn" onClick={leaveMultiplayer}>
+                Leave room
+              </button>
+              <span className="header__room">
+                Room <strong>{view.code}</strong>
+              </span>
             </div>
           ) : null}
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
@@ -80,24 +118,87 @@ export default function App() {
       ) : null}
 
       {screen === 'menu' ? (
-        <MainMenu connected={connected} onPlay={() => setScreen('mode')} />
+        <MainMenu
+          connected={game.connected}
+          activeRooms={multi.activeRooms}
+          onPlay={() => setScreen('mode')}
+          onMultiplayer={() => setScreen('multiplayer')}
+        />
       ) : screen === 'mode' ? (
-        <ModeSelect connected={connected} onSelect={play} onBack={() => setScreen('menu')} />
+        <ModeSelect connected={game.connected} onSelect={play} onBack={() => setScreen('menu')} />
+      ) : screen === 'multiplayer' ? (
+        !view ? (
+          <MultiplayerLobby
+            activeRooms={multi.activeRooms}
+            pending={multi.pending}
+            error={multi.error}
+            view={null}
+            onCreate={multi.createRoom}
+            onJoin={multi.joinRoom}
+            onLeave={leaveMultiplayer}
+            onBack={() => setScreen('menu')}
+          />
+        ) : view.state === 'WAITING' ? (
+          <MultiplayerLobby
+            activeRooms={multi.activeRooms}
+            pending={multi.pending}
+            error={multi.error}
+            view={view}
+            onCreate={multi.createRoom}
+            onJoin={multi.joinRoom}
+            onLeave={leaveMultiplayer}
+            onBack={() => setScreen('menu')}
+          />
+        ) : view.state === 'PLACING' ? (
+          view.players[view.you]?.placed ? (
+            <main className="menu">
+              <div className="menu__panel">
+                <p className="menu__eyebrow">Fleet deployed</p>
+                <h2 className="lobby__title">Waiting for opponent</h2>
+                <p className="lobby__blurb">
+                  Your fleet is in position. The battle begins as soon as their ships are placed.
+                </p>
+                <p className="room-card__waiting">
+                  <span className="loading__pulse loading__pulse--ready" aria-hidden="true" />
+                  {view.players[1 - view.you]?.connected === false
+                    ? 'Opponent disconnected — waiting for them to reconnect…'
+                    : 'Waiting for opponent to deploy…'}
+                  {placementSeconds !== null ? <span className="room-countdown">{placementSeconds}s</span> : null}
+                </p>
+                <button type="button" className="btn" onClick={leaveMultiplayer}>
+                  Leave room
+                </button>
+              </div>
+            </main>
+          ) : (
+            <Placement
+              key={`mp:${view.code}:${view.state}`}
+              pending={multi.pending}
+              deadline={view.placementEndsAt}
+              onDeploy={multi.submitBoard}
+            />
+          )
+        ) : (
+          <MultiplayerGame
+            view={view}
+            turnEndsAt={multi.turnEndsAt}
+            pending={multi.pending}
+            onFire={multi.fire}
+            onRematch={multi.rematch}
+            onLeave={leaveMultiplayer}
+          />
+        )
       ) : !state ? (
         <div className="loading">
-          <span className={`loading__pulse${connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />
-          <p>{connected ? 'Preparing your waters…' : 'Connecting to the fleet…'}</p>
-          {!connected ? <p className="loading__hint">Waiting for the game server at the configured URL.</p> : null}
+          <span className={`loading__pulse${game.connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />
+          <p>{game.connected ? 'Preparing your waters…' : 'Connecting to the fleet…'}</p>
+          {!game.connected ? <p className="loading__hint">Waiting for the game server at the configured URL.</p> : null}
         </div>
       ) : state.status === 'placing' ? (
-        <Placement
-          key={`${state.id}:${placementReset}`}
-          pending={pending}
-          onDeploy={placeFleet}
-        />
+        <Placement key={`${state.id}:${placementReset}`} pending={game.pending} onDeploy={game.placeFleet} />
       ) : (
         <>
-          <StatusBar state={state} pending={pending} />
+          <StatusBar state={state} pending={game.pending} />
 
           <main className="boards">
             <section className="panel" aria-labelledby="enemy-heading">
@@ -114,8 +215,8 @@ export default function App() {
               <Board
                 cells={state.enemyBoard.cells}
                 variant="enemy"
-                interactive={state.status === 'playing' && state.turn === 'player' && !pending}
-                onFire={fire}
+                interactive={state.status === 'playing' && state.turn === 'player' && !game.pending}
+                onFire={game.fire}
               />
               <FleetList ships={state.enemyShips} />
             </section>
@@ -156,8 +257,9 @@ export default function App() {
       )}
 
       <footer className="footer">
-        Server-authoritative · <span className={connected ? 'dot dot--online' : 'dot dot--offline'} />{' '}
-        {connected ? 'connected' : 'offline'}
+        Server-authoritative ·{' '}
+        <span className={game.connected ? 'dot dot--online' : 'dot dot--offline'} />{' '}
+        {game.connected ? 'connected' : 'offline'}
       </footer>
     </div>
   );

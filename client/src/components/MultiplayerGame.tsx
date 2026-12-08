@@ -88,7 +88,6 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
             <h2 id="mp-fleet-heading" className="panel-title">
               Your fleet
             </h2>
-            <span className="panel-hint">Room {view.code}</span>
           </div>
           <Board cells={view.yourBoard?.cells ?? emptyBoard('empty')} variant="own" />
           <FleetList ships={view.yourShips} />

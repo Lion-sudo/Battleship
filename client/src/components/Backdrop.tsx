@@ -102,8 +102,6 @@ export function Backdrop() {
         <WaveBand />
       </div>
 
-      <span className="backdrop__glyph">戰</span>
-
       <div className="backdrop__embers">
         {EMBERS.map((ember, index) => (
           <span

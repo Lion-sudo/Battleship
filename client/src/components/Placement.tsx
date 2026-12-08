@@ -101,8 +101,16 @@ export function Placement({ pending, onDeploy }: PlacementProps) {
 
   const preview = useMemo(() => {
     if (active === null || !hover) return null;
+    const cells = cellsFor(hover.row, hover.col, FLEET[active].length, orientation);
+    // Cells the current ship would land on that a placed ship already occupies.
+    const occupied = occupiedBy(ships, active);
+    const collisions = cells.filter(
+      (cell) => isInside(cell.row, cell.col) && occupied.has(cellKey(cell.row, cell.col)),
+    );
     return {
-      cells: cellsFor(hover.row, hover.col, FLEET[active].length, orientation),
+      cells,
+      collisions,
+      anchor: hover,
       valid: isPlaceable(ships, active, hover.row, hover.col, orientation),
     };
   }, [active, hover, orientation, ships]);

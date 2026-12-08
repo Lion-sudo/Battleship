@@ -4,7 +4,7 @@ import { BOARD_SIZE, type Coord, type ShipPlacement } from '../types';
 
 interface PlacementBoardProps {
   ships: (ShipPlacement | null)[];
-  preview: { cells: Coord[]; valid: boolean } | null;
+  preview: { cells: Coord[]; collisions: Coord[]; anchor: Coord; valid: boolean } | null;
   /** Cells of a placed ship the pointer is over, so the whole hull can light up. */
   hoveredShipCells: Coord[];
   onHover: (cell: Coord | null) => void;
@@ -33,6 +33,7 @@ export function PlacementBoard({
   }
 
   const previewKeys = new Set(preview?.cells.map((cell) => cellKey(cell.row, cell.col)) ?? []);
+  const collisionKeys = new Set(preview?.collisions.map((cell) => cellKey(cell.row, cell.col)) ?? []);
   const hoveredShipKeys = new Set(hoveredShipCells.map((cell) => cellKey(cell.row, cell.col)));
 
   return (
@@ -69,6 +70,10 @@ export function PlacementBoard({
             if (ship) classes.push('cell--ship');
             if (hoveredShipKeys.has(key)) classes.push('cell--ship-hover');
             if (inPreview) classes.push(preview?.valid ? 'cell--preview' : 'cell--preview--invalid');
+            if (collisionKeys.has(key)) classes.push('cell--preview--collision');
+            if (preview && preview.anchor.row === row && preview.anchor.col === col) {
+              classes.push('cell--preview-anchor');
+            }
 
             return (
               <button

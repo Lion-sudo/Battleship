@@ -1469,15 +1469,45 @@ button {
 /* ---------- Ship placement ---------- */
 
 .cell--preview {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--jade);
+    border-color: var(--jade);
     opacity: 0.45;
 }
 
+/* Rejected position that is not a ship-on-ship clash (e.g. running off the
+   board): amber warning, so red stays reserved for collisions. */
 .cell--preview--invalid {
+    background: var(--gold);
+    border-color: var(--gold);
+    opacity: 0.5;
+}
+
+/* Cells of the pending ship that overlap an already placed ship: solid red with
+   a ring, so a collision stands out from the rest of the invalid ghost. */
+.cell--preview--collision {
     background: var(--bad);
     border-color: var(--bad);
-    opacity: 0.45;
+    opacity: 1;
+    box-shadow:
+        0 0 0 2px var(--bad) inset,
+        0 0 0 2px var(--bad);
+    animation: collision-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes collision-pulse {
+    from {
+        background-color: var(--bad);
+    }
+
+    to {
+        background-color: var(--sunk);
+    }
+}
+
+/* The cell under the cursor: the anchor the pending ship grows from. */
+.cell--preview-anchor {
+    opacity: 1;
+    box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .place-actions {

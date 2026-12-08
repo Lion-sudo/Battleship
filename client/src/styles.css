@@ -972,12 +972,12 @@ button {
 }
 
 .status--won {
-    border-left-color: var(--gold);
+    border-left-color: var(--jade);
 }
 
 .status--won .status__dot {
-    background: var(--gold);
-    box-shadow: 0 0 10px var(--gold);
+    background: var(--jade);
+    box-shadow: 0 0 10px var(--jade);
 }
 
 .status--lost {

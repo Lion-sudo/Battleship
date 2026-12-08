@@ -38,6 +38,9 @@ export function Placement({ pending, onDeploy, deadline = null }: PlacementProps
   const [active, setActive] = useState<number | null>(0);
   const [orientation, setOrientation] = useState<Orientation>('horizontal');
   const [hover, setHover] = useState<Coord | null>(null);
+  // A ship lifted out of a finished fleet is being repositioned, not placed in
+  // sequence, so sequential progress (x / 5) would be misleading.
+  const [editing, setEditing] = useState(false);
 
   const allPlaced = ships.every((ship) => ship !== null);
   const activeSpec = active === null ? null : FLEET[active];
@@ -128,6 +131,7 @@ export function Placement({ pending, onDeploy, deadline = null }: PlacementProps
     next[index] = null;
     setShips(next);
     setActive(index);
+    setEditing(true);
     setOrientation(placement.orientation);
     setHover(null);
   };
@@ -145,6 +149,7 @@ export function Placement({ pending, onDeploy, deadline = null }: PlacementProps
       next[active] = { name: FLEET[active].name, row, col, orientation };
       setShips(next);
       setActive(firstEmpty(next));
+      setEditing(false);
       setHover(null);
       return;
     }
@@ -168,7 +173,7 @@ export function Placement({ pending, onDeploy, deadline = null }: PlacementProps
         <div>
           <p className="status__title">
             {allPlaced ? 'Fleet in position' : 'Deploy your fleet'}
-            {!allPlaced && active !== null ? (
+            {!allPlaced && active !== null && !editing ? (
               <span className="status__detail-inline">
                 {active + 1} / {FLEET.length}
               </span>

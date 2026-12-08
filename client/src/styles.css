@@ -1504,10 +1504,24 @@ button {
     }
 }
 
-/* The cell under the cursor: the anchor the pending ship grows from. */
-.cell--preview-anchor {
+/* The cell under the cursor: the anchor the pending ship grows from. Scoped
+   under .board--place so it outranks .cell--clickable:hover (the anchor is
+   always the hovered cell) and keeps its preview colour plus a solid ring. */
+.board--place .cell--preview-anchor {
     opacity: 1;
+    background: var(--jade);
+    border-color: var(--jade);
     box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.board--place .cell--preview--invalid.cell--preview-anchor {
+    background: var(--gold);
+    border-color: var(--gold);
+}
+
+.board--place .cell--preview--collision.cell--preview-anchor {
+    background: var(--bad);
+    border-color: var(--bad);
 }
 
 .place-actions {

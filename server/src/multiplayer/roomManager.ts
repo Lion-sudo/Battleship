@@ -358,13 +358,17 @@ export class RoomManager {
       code: room.code,
       state: room.state,
       you: index as 0 | 1,
+      // Slot order is room order, never rotated: [0] is player 0 and [1] is player 1.
       players: [
         {
           connected: (room.players[0] as PlayerSlot).connected,
           placed: Boolean((room.players[0] as PlayerSlot).board),
         },
-        opponent
-          ? { connected: opponent.connected, placed: Boolean(opponent.board) }
+        room.players[1]
+          ? {
+              connected: (room.players[1] as PlayerSlot).connected,
+              placed: Boolean((room.players[1] as PlayerSlot).board),
+            }
           : null,
       ],
       turn: room.turn,

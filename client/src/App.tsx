@@ -18,6 +18,9 @@ import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
 
 type Screen = 'menu' | 'mode' | 'multiplayer' | 'game';
 
+/** Placement countdown, shown in whole seconds because the phase is at most a minute. */
+const secondsLabel = (seconds: number): string => `${seconds}s`;
+
 export default function App() {
   const game = useGame();
   const multi = useMultiplayer();
@@ -151,25 +154,65 @@ export default function App() {
           />
         ) : view.state === 'PLACING' ? (
           view.players[view.you]?.placed ? (
-            <main className="menu">
-              <div className="menu__panel">
-                <p className="menu__eyebrow">Fleet deployed</p>
-                <h2 className="lobby__title">Waiting for opponent</h2>
-                <p className="lobby__blurb">
-                  Your fleet is in position. The battle begins as soon as their ships are placed.
-                </p>
-                <p className="room-card__waiting">
-                  <span className="loading__pulse loading__pulse--ready" aria-hidden="true" />
-                  {view.players[1 - view.you]?.connected === false
-                    ? 'Opponent disconnected — waiting for them to reconnect…'
-                    : 'Waiting for opponent to deploy…'}
-                  {placementSeconds !== null ? <span className="room-countdown">{placementSeconds}s</span> : null}
-                </p>
-                <button type="button" className="btn" onClick={leaveMultiplayer}>
-                  Leave room
-                </button>
-              </div>
-            </main>
+            <>
+              <section className="status status--player" aria-live="polite">
+                <span className="status__dot" aria-hidden="true" />
+                <div>
+                  <p className="status__title">Fleet deployed</p>
+                  <p className="status__detail">
+                    {view.players[1 - view.you]?.placed
+                      ? 'Both fleets are in position — the battle is about to begin.'
+                      : 'Waiting for your opponent to submit their fleet.'}
+                  </p>
+                </div>
+              </section>
+
+              <main className="boards">
+                <section className="panel" aria-labelledby="waiting-opponent-heading">
+                  <div className="panel__head">
+                    <h2 id="waiting-opponent-heading" className="panel-title">
+                      Waiting room
+                    </h2>
+                  </div>
+                  <div className="waiting-room">
+                    <div className="waiting-room__clock">
+                      <span
+                        className={`waiting-room__seconds${
+                          placementSeconds !== null && placementSeconds <= 10
+                            ? ' waiting-room__seconds--urgent'
+                            : ''
+                        }`}
+                      >
+                        {placementSeconds === null ? '--' : secondsLabel(placementSeconds)}
+                      </span>
+                      <span className="waiting-room__unit">until the battle starts</span>
+                    </div>
+                    <p className="room-card__waiting">
+                      <span className="loading__pulse loading__pulse--ready" aria-hidden="true" />
+                      {view.players[1 - view.you]?.connected === false
+                        ? 'Opponent disconnected — waiting for them to reconnect…'
+                        : view.players[1 - view.you]?.placed
+                          ? 'Opponent ready — starting…'
+                          : 'Waiting for opponent to submit their fleet…'}
+                    </p>
+                    <p className="waiting-room__text">
+                      Your fleet is locked in. You can look it over, but the ships can no longer move.
+                    </p>
+                  </div>
+                </section>
+
+                <section className="panel" aria-labelledby="waiting-fleet-heading">
+                  <div className="panel__head">
+                    <h2 id="waiting-fleet-heading" className="panel-title">
+                      Your fleet
+                    </h2>
+                    <span className="panel-hint">Locked in</span>
+                  </div>
+                  {view.yourBoard ? <Board cells={view.yourBoard.cells} variant="own" /> : null}
+                  <FleetList ships={view.yourShips} />
+                </section>
+              </main>
+            </>
           ) : (
             <Placement
               key={`mp:${view.code}:${view.state}`}

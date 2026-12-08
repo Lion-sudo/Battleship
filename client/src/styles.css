@@ -1919,6 +1919,53 @@ button {
     color: var(--gold);
 }
 
+/* ---------- Post-deployment waiting room ---------- */
+
+.waiting-room {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.waiting-room__clock {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.waiting-room__seconds {
+    font-family: var(--font-mono);
+    font-size: 2.4rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+}
+
+.waiting-room__seconds--urgent {
+    color: var(--bad);
+}
+
+.waiting-room__unit {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.waiting-room__text {
+    margin: 0 0 8px;
+    max-width: 40ch;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
 .placement-clock {
     margin-top: 6px;
     color: var(--gold);

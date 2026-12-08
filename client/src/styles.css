@@ -1162,6 +1162,14 @@ button {
     background: var(--sea-own);
 }
 
+/* Own ships keep the hull paint from the placement screen; without this the
+   .board--own .cell background outranks the plain .cell--ship rule. */
+.board--own .cell--ship {
+    background: var(--ship);
+    border-color: var(--ship);
+    box-shadow: 0 0 0 1px var(--line) inset;
+}
+
 .cell--empty,
 .cell--unknown {
     background: var(--sea);

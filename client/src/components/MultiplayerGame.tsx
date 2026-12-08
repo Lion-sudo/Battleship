@@ -51,7 +51,7 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
       {finished ? (
         <div className={`banner banner--${view.youWon ? 'win' : 'error'}`} role="status">
           <span>
-            {view.youWon ? 'You win the battle.' : 'Your fleet went down.'} Room {view.code}.
+            {view.youWon ? 'You win the battle.' : 'Your fleet went down.'}
           </span>
           <span className="banner__actions">
             <button type="button" className="btn btn--primary" onClick={onRematch} disabled={pending}>

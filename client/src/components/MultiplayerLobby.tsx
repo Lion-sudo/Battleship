@@ -163,7 +163,9 @@ export function MultiplayerLobby({
               </p>
             ) : null}
 
-            <p className="lobby__stats">Active rooms: {activeRooms}</p>
+            <p className="lobby__stats">
+              Active rooms: <strong>{activeRooms}</strong>
+            </p>
             <button type="button" className="btn" onClick={onBack}>
               Back
             </button>

@@ -21,7 +21,7 @@ export interface ShipPlacement {
   orientation: Orientation;
 }
 export type Turn = 'player' | 'ai' | 'over';
-export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
+export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss' | 'sunk';
 export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';
 
 export interface Coord {

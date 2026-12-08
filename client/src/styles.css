@@ -1184,6 +1184,11 @@ button {
 }
 
 .board--own .cell--hit {
+    background: var(--hit);
+    border-color: var(--hit);
+}
+
+.board--own .cell--sunk {
     background: var(--sunk);
     border-color: var(--sunk);
 }

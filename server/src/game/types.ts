@@ -9,7 +9,7 @@ export type Turn = 'player' | 'ai' | 'over';
 
 /** How long the player has to fire before a random shot is fired for them. */
 export const PLAYER_TURN_MS = 10_000;
-export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss';
+export type OwnCell = 'empty' | 'ship' | 'hit' | 'miss' | 'sunk';
 export type EnemyCell = 'unknown' | 'miss' | 'hit' | 'sunk';
 
 export interface Coord {

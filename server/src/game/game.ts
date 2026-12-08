@@ -134,8 +134,10 @@ export class Game {
       for (let col = 0; col < BOARD_SIZE; col++) {
         const ownShip = this.playerBoard.shipAt(row, col);
         const ownShot = this.playerBoard.isShot(row, col);
-        if (ownShip) ownRow.push(ownShot ? 'hit' : 'ship');
-        else ownRow.push(ownShot ? 'miss' : 'empty');
+        if (ownShip) {
+          if (this.playerBoard.isSunk(ownShip)) ownRow.push('sunk');
+          else ownRow.push(ownShot ? 'hit' : 'ship');
+        } else ownRow.push(ownShot ? 'miss' : 'empty');
 
         const enemyShip = this.aiBoard.shipAt(row, col);
         const enemyShot = this.aiBoard.isShot(row, col);

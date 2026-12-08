@@ -1925,15 +1925,17 @@ button {
     display: flex;
     flex: 1;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     gap: 12px;
     padding: 8px 0;
+    text-align: center;
 }
 
 .waiting-room__clock {
     display: flex;
     align-items: baseline;
+    justify-content: center;
     gap: 10px;
 }
 
@@ -1959,8 +1961,8 @@ button {
 }
 
 .waiting-room__text {
-    margin: 0 0 8px;
-    max-width: 40ch;
+    margin: 0;
+    max-width: 34ch;
     font-size: 0.82rem;
     line-height: 1.6;
     color: var(--muted);

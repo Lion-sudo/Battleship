@@ -838,27 +838,6 @@ button {
             box-shadow 220ms ease;
 }
 
-.mode::before {
-    content: '';
-    position: absolute;
-    right: 14px;
-    bottom: -14px;
-    font-family: var(--font-cn);
-    font-size: 5rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--line);
-    pointer-events: none;
-}
-
-.mode--random::before {
-    content: '壹';
-}
-
-.mode--smart::before {
-    content: '贰';
-}
-
 .mode:hover:not(:disabled) {
     border-color: var(--accent);
     transform: translateY(-3px);

@@ -42,6 +42,8 @@ export interface PlayerSlot {
   /** Null until the player's fleet is submitted (or auto-placed). */
   board: Board | null;
   disconnectTimer: ReturnType<typeof setTimeout> | null;
+  /** When the reconnect grace period runs out; null while connected. */
+  disconnectEndsAt: number | null;
 }
 
 export interface Room {
@@ -280,6 +282,7 @@ export class RoomManager {
     player.connected = false;
     player.socketId = null;
     this.clearDisconnectTimer(player);
+    player.disconnectEndsAt = this.now() + this.timings.disconnectGraceMs;
     player.disconnectTimer = setTimeout(() => {
       player.disconnectTimer = null;
       const live = this.getRoomOfPlayer(playerId);
@@ -368,6 +371,7 @@ export class RoomManager {
       turnEndsAt: room.turnEndsAt,
       placementEndsAt: room.placementEndsAt,
       waitingEndsAt: room.state === 'WAITING' ? room.createdAt + this.timings.waitingTtlMs : null,
+      reconnectEndsAt: room.players.find((player) => !player.connected)?.disconnectEndsAt ?? null,
       yourBoard: me.board ? { size: BOARD_SIZE, cells: buildOwnCells(me.board) } : null,
       opponentBoard: opponent?.board
         ? { size: BOARD_SIZE, cells: buildEnemyCells(opponent.board) }
@@ -410,6 +414,7 @@ export class RoomManager {
       connected: true,
       board: null,
       disconnectTimer: null,
+      disconnectEndsAt: null,
     };
     this.socketPlayers.set(socketId, player.id);
     return player;
@@ -516,6 +521,7 @@ export class RoomManager {
       clearTimeout(player.disconnectTimer);
       player.disconnectTimer = null;
     }
+    player.disconnectEndsAt = null;
   }
 
   private destroyRoom(room: Room, message: string, quiet = false): void {

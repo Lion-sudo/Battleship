@@ -4,6 +4,9 @@ import { FleetList } from './FleetList';
 import { ShotLog } from './ShotLog';
 import { TurnTimer } from './TurnTimer';
 
+/** Matches the server's disconnectGraceMs: how long a player has to reconnect. */
+const RECONNECT_GRACE_MS = 30_000;
+
 interface MultiplayerGameProps {
   view: RoomView;
   /** Deadline from the server's turn_timer event. */
@@ -37,6 +40,9 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
     detail = 'Hold your fire — they are choosing a target.';
   }
 
+  const opponentDisconnected = !finished && !opponent?.connected;
+  const timerEndsAt = opponentDisconnected ? view.reconnectEndsAt : turnEndsAt ?? view.turnEndsAt;
+
   return (
     <>
       <section className={`status status--${tone}`} aria-live="polite">
@@ -45,7 +51,13 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
           <p className="status__title">{title}</p>
           <p className="status__detail">{detail}</p>
         </div>
-        {view.state === 'PLAYING' ? <TurnTimer endsAt={turnEndsAt ?? view.turnEndsAt} /> : null}
+        {view.state === 'PLAYING' ? (
+          <TurnTimer
+            endsAt={timerEndsAt}
+            totalMs={opponentDisconnected ? RECONNECT_GRACE_MS : 10_000}
+            label={opponentDisconnected ? 'Reconnect timer' : 'Turn timer'}
+          />
+        ) : null}
       </section>
 
       {finished ? (

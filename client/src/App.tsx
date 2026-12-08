@@ -228,7 +228,6 @@ export default function App() {
             pending={multi.pending}
             onFire={multi.fire}
             onRematch={multi.rematch}
-            onLeave={leaveMultiplayer}
           />
         )
       ) : !state ? (

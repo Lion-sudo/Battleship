@@ -14,10 +14,9 @@ interface MultiplayerGameProps {
   pending: boolean;
   onFire: (row: number, col: number) => void;
   onRematch: () => void;
-  onLeave: () => void;
 }
 
-export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, onLeave }: MultiplayerGameProps) {
+export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }: MultiplayerGameProps) {
   const yourTurn = view.state === 'PLAYING' && view.turn === view.you;
   const opponent = view.players[1 - view.you];
   const finished = view.state === 'FINISHED';
@@ -29,7 +28,7 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
   if (finished) {
     tone = view.youWon ? 'won' : 'lost';
     title = view.youWon ? 'Victory' : 'Defeat';
-    detail = view.youWon ? 'You sank the entire enemy fleet.' : 'Your fleet was sunk. Rematch to try again.';
+    detail = view.youWon ? 'You sank the entire enemy fleet.' : 'Your fleet was sunk.';
   } else if (!opponent?.connected) {
     tone = 'ai';
     title = 'Opponent disconnected';
@@ -51,7 +50,16 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
           <p className="status__title">{title}</p>
           <p className="status__detail">{detail}</p>
         </div>
-        {view.state === 'PLAYING' ? (
+        {finished ? (
+          <button
+            type="button"
+            className="btn btn--primary status__action"
+            onClick={onRematch}
+            disabled={pending}
+          >
+            {pending ? 'Preparing…' : 'Play again'}
+          </button>
+        ) : view.state === 'PLAYING' ? (
           <TurnTimer
             endsAt={timerEndsAt}
             totalMs={opponentDisconnected ? RECONNECT_GRACE_MS : 10_000}
@@ -59,22 +67,6 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch, 
           />
         ) : null}
       </section>
-
-      {finished ? (
-        <div className={`banner banner--${view.youWon ? 'win' : 'error'}`} role="status">
-          <span>
-            {view.youWon ? 'You win the battle.' : 'Your fleet went down.'}
-          </span>
-          <span className="banner__actions">
-            <button type="button" className="btn btn--primary" onClick={onRematch} disabled={pending}>
-              {pending ? 'Preparing…' : 'Play again'}
-            </button>
-            <button type="button" className="btn" onClick={onLeave}>
-              Leave room
-            </button>
-          </span>
-        </div>
-      ) : null}
 
       <main className="boards">
         <section className="panel" aria-labelledby="mp-enemy-heading">

@@ -735,12 +735,6 @@ button {
     letter-spacing: 0.2em;
 }
 
-.menu__play-glyph {
-    font-family: var(--font-cn);
-    font-size: 0.95rem;
-    letter-spacing: 0.1em;
-    opacity: 0.85;
-}
 
 .menu__hint {
     margin: 0;
@@ -1013,6 +1007,11 @@ button {
     border-top-color: var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
+}
+
+.status__action {
+    margin-left: auto;
+    flex: none;
 }
 
 .status__timer {
@@ -2026,16 +2025,6 @@ button {
 
 .turn-timer--urgent .turn-timer__seconds {
     color: var(--bad);
-}
-
-.banner--win {
-    border-left-color: var(--jade);
-}
-
-.banner__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
 }
 
 .log__who--opponent {

@@ -1,5 +1,7 @@
 export type ShotResult = 'miss' | 'hit' | 'sunk';
 export type GameStatus = 'placing' | 'playing' | 'won' | 'lost';
+/** Mirrors the server's opponent choice. */
+export type AiKind = 'random' | 'smart';
 export type Orientation = 'horizontal' | 'vertical';
 export const BOARD_SIZE = 10;
 
@@ -47,6 +49,7 @@ export interface LogEntry {
 
 export interface GameState {
   id: string;
+  aiKind: AiKind;
   status: GameStatus;
   turn: Turn;
   /** Server clock (epoch ms) for when the player's turn runs out; null otherwise. */

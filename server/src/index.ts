@@ -4,7 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { Game, type ActionResult } from './game/game.js';
-import { PLAYER_TURN_MS, type GameState, type ShipPlacement } from './game/types.js';
+import { PLAYER_TURN_MS, type AiKind, type GameState, type ShipPlacement } from './game/types.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -38,6 +38,8 @@ const games = new Map<string, Game>();
 const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 type Ack = (result: ActionResult) => void;
+
+const isAiKind = (value: unknown): value is AiKind => value === 'random' || value === 'smart';
 
 function clearTurnTimer(gameId: string) {
   const timer = turnTimers.get(gameId);
@@ -78,14 +80,20 @@ function scheduleTurn(game: Game, socket: Socket) {
 io.on('connection', (socket) => {
   let gameId: string | null = null;
 
-  socket.on('game:create', (ack: Ack) => {
+  socket.on('game:create', (payload: unknown, reply?: Ack) => {
+    // The opponent choice travels with the request; no payload still means random.
+    const ack = typeof payload === 'function' ? (payload as Ack) : reply;
     if (typeof ack !== 'function') return;
+    const aiKind =
+      payload && typeof payload === 'object' && isAiKind((payload as { aiKind?: unknown }).aiKind)
+        ? ((payload as { aiKind: AiKind }).aiKind)
+        : 'random';
 
     if (gameId) {
       clearTurnTimer(gameId);
       games.delete(gameId);
     }
-    const game = new Game(randomUUID());
+    const game = new Game(randomUUID(), aiKind);
     games.set(game.id, game);
     gameId = game.id;
 

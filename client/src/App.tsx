@@ -2,22 +2,24 @@ import { useState } from 'react';
 import { Board } from './components/Board';
 import { FleetList } from './components/FleetList';
 import { MainMenu } from './components/MainMenu';
+import { ModeSelect } from './components/ModeSelect';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { StatusBar } from './components/StatusBar';
 import { useGame } from './useGame';
+import type { AiKind } from './types';
 
 export default function App() {
   const { state, connected, error, pending, startGame, newGame, placeFleet, fire, dismissError } = useGame();
-  const [screen, setScreen] = useState<'menu' | 'game'>('menu');
+  const [screen, setScreen] = useState<'menu' | 'mode' | 'game'>('menu');
   // Bumped to remount the placement screen with an empty board.
   const [placementReset, setPlacementReset] = useState(0);
 
   const placing = screen === 'game' && state?.status === 'placing';
 
-  const play = () => {
+  const play = (aiKind: AiKind) => {
     setScreen('game');
-    startGame();
+    startGame(aiKind);
   };
 
   return (
@@ -26,7 +28,10 @@ export default function App() {
         <div>
           <p className="eyebrow">Naval command</p>
           <h1 className="title">Battleship</h1>
-          <p className="subtitle">10 × 10 grid · one player vs the machine</p>
+          <p className="subtitle">
+            10 × 10 grid · one player vs{' '}
+            {state ? (state.aiKind === 'smart' ? 'the smart AI' : 'the random AI') : 'the machine'}
+          </p>
         </div>
         {state ? (
           <button
@@ -50,7 +55,9 @@ export default function App() {
       ) : null}
 
       {screen === 'menu' ? (
-        <MainMenu connected={connected} onPlay={play} />
+        <MainMenu connected={connected} onPlay={() => setScreen('mode')} />
+      ) : screen === 'mode' ? (
+        <ModeSelect connected={connected} onSelect={play} onBack={() => setScreen('menu')} />
       ) : !state ? (
         <div className="loading">
           <span className={`loading__pulse${connected ? ' loading__pulse--ready' : ''}`} aria-hidden="true" />

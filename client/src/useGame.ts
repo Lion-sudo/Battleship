@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ActionResult, GameState, ShipPlacement } from './types';
+import type { ActionResult, AiKind, GameState, ShipPlacement } from './types';
 
 const SERVER_URL = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:4000';
 
@@ -9,7 +9,7 @@ interface ServerToClientEvents {
 }
 
 interface ClientToServerEvents {
-  'game:create': (ack: (result: ActionResult) => void) => void;
+  'game:create': (payload: { aiKind: AiKind }, ack: (result: ActionResult) => void) => void;
   'game:place-fleet': (
     payload: { gameId: string; ships: ShipPlacement[] },
     ack: (result: ActionResult) => void,
@@ -27,6 +27,8 @@ export function useGame() {
   const stateRef = useRef<GameState | null>(null);
   // No game is created until the player picks a mode from the main menu.
   const startedRef = useRef(false);
+  // The chosen opponent survives "New game" and reconnects.
+  const aiKindRef = useRef<AiKind>('random');
 
   const [state, setState] = useState<GameState | null>(null);
   const [connected, setConnected] = useState(false);
@@ -39,10 +41,10 @@ export function useGame() {
   }, []);
 
   const requestGame = useCallback(
-    (socket: GameSocket) => {
+    (socket: GameSocket, aiKind: AiKind) => {
       setError(null);
       setPending(true);
-      socket.emit('game:create', (result) => {
+      socket.emit('game:create', { aiKind }, (result) => {
         setPending(false);
         if (result.ok && result.state) {
           updateState(result.state);
@@ -66,7 +68,7 @@ export function useGame() {
     socket.on('connect', () => {
       setConnected(true);
       setError(null);
-      if (startedRef.current) requestGame(socket);
+      if (startedRef.current) requestGame(socket, aiKindRef.current);
     });
 
     socket.on('disconnect', () => {
@@ -89,16 +91,20 @@ export function useGame() {
     };
   }, [requestGame, updateState]);
 
-  const startGame = useCallback(() => {
-    startedRef.current = true;
-    const socket = socketRef.current;
-    if (socket?.connected) requestGame(socket);
-  }, [requestGame]);
+  const startGame = useCallback(
+    (aiKind: AiKind = 'random') => {
+      startedRef.current = true;
+      aiKindRef.current = aiKind;
+      const socket = socketRef.current;
+      if (socket?.connected) requestGame(socket, aiKind);
+    },
+    [requestGame],
+  );
 
   const newGame = useCallback(() => {
     startedRef.current = true;
     const socket = socketRef.current;
-    if (socket) requestGame(socket);
+    if (socket) requestGame(socket, aiKindRef.current);
   }, [requestGame]);
 
   const placeFleet = useCallback(

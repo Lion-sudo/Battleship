@@ -1,7 +1,9 @@
+import { SmartAi } from './ai.js';
 import { Board, buildFleet } from './board.js';
 import {
   BOARD_SIZE,
   PLAYER_TURN_MS,
+  type AiKind,
   type Coord,
   type EnemyCell,
   type EnemyShipView,
@@ -18,18 +20,23 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; error: 
 
 export class Game {
   readonly id: string;
+  readonly aiKind: AiKind;
   /** Starts empty: the player's ships arrive with their submitted fleet. */
   readonly playerBoard = new Board();
   /** The AI places its fleet randomly and immediately. */
   readonly aiBoard = Board.random();
+  /** Only present for the smart opponent; it learns from its own shot outcomes. */
+  private readonly smartAi: SmartAi | null;
   status: GameStatus = 'placing';
   turn: Turn = 'player';
   /** Set whenever the clock starts running on the player's turn. */
   turnEndsAt: number | null = null;
   readonly log: LogEntry[] = [];
 
-  constructor(id: string) {
+  constructor(id: string, aiKind: AiKind = 'random') {
     this.id = id;
+    this.aiKind = aiKind;
+    this.smartAi = aiKind === 'smart' ? new SmartAi(this.playerBoard) : null;
   }
 
   /** Player-submitted fleet. Validated so no ship leaves the board or overlaps another. */
@@ -80,15 +87,24 @@ export class Game {
     return this.playerFire(target.row, target.col);
   }
 
-  /** Simple AI: fires at a uniformly random cell it has not tried yet. */
+  /**
+   * Random AI picks a uniformly random untried cell; the smart AI hunts damaged
+   * ships and weights its hunt towards cells where ships are more likely to fit.
+   */
   aiFire(): void {
     if (this.status !== 'playing' || this.turn !== 'ai') return;
 
-    const candidates = this.playerBoard.untriedCells();
-    if (candidates.length === 0) return;
+    let target: Coord | null;
+    if (this.smartAi) {
+      target = this.smartAi.chooseShot();
+    } else {
+      const candidates = this.playerBoard.untriedCells();
+      target = candidates.length > 0 ? (candidates[Math.floor(Math.random() * candidates.length)] as Coord) : null;
+    }
+    if (!target) return;
 
-    const target = candidates[Math.floor(Math.random() * candidates.length)] as Coord;
     const { result, ship } = this.playerBoard.fire(target.row, target.col);
+    this.smartAi?.recordShot(target.row, target.col, result, ship);
     this.log.push({
       by: 'ai',
       row: target.row,
@@ -153,6 +169,7 @@ export class Game {
 
     return {
       id: this.id,
+      aiKind: this.aiKind,
       status: this.status,
       turn: this.turn,
       turnEndsAt: this.turnEndsAt,

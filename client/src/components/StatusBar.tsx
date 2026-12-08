@@ -36,7 +36,8 @@ export function StatusBar({ state, pending }: StatusBarProps) {
   } else if (state.turn === 'ai') {
     tone = 'ai';
     title = 'Enemy turn';
-    detail = 'The AI is choosing a target…';
+    detail =
+      state.aiKind === 'smart' ? 'The smart AI is hunting your fleet…' : 'The AI is choosing a target…';
   }
 
   return (

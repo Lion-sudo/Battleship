@@ -3,6 +3,8 @@ export const BOARD_SIZE = 10;
 export type Orientation = 'horizontal' | 'vertical';
 export type ShotResult = 'miss' | 'hit' | 'sunk';
 export type GameStatus = 'placing' | 'playing' | 'won' | 'lost';
+/** Which opponent the player picked from the menu. */
+export type AiKind = 'random' | 'smart';
 export type Turn = 'player' | 'ai' | 'over';
 
 /** How long the player has to fire before a random shot is fired for them. */
@@ -64,6 +66,8 @@ export interface LogEntry {
 
 export interface GameState {
   id: string;
+  /** Kept in the public state so the client can label the opponent. */
+  aiKind: AiKind;
   status: GameStatus;
   turn: Turn;
   /** Epoch ms when the player's turn runs out; null while it is not their turn. */

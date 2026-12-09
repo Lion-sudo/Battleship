@@ -23,7 +23,6 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
   const opponent = view.players[1 - view.you];
   const finished = view.state === 'FINISHED';
   const roomSeconds = useCountdown(view.finishedEndsAt);
-  const reconnectSeconds = useCountdown(view.reconnectEndsAt);
   const opponentDisconnected = !opponent?.connected;
   const roomCloses =
     finished && roomSeconds !== null
@@ -41,8 +40,9 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
     if (opponentDisconnected) {
       tone = view.youWon ? 'won' : 'lost';
       title = view.youWon ? 'Victory' : 'Defeat';
-      const secondsLeft = reconnectSeconds ?? Math.ceil(RECONNECT_GRACE_MS / 1000);
-      detail = `Your opponent disconnected. Waiting for them to reconnect — the room closes in ${secondsLeft}s if they do not.`;
+      detail = withRoomCloses(
+        'Your opponent disconnected. Waiting for them to reconnect.',
+      );
     } else if (view.rematch.you) {
       tone = 'ai';
       title = 'Waiting for opponent';

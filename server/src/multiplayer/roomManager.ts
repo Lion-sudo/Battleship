@@ -41,8 +41,12 @@ export interface PlayerSlot {
   connected: boolean;
   /** Null until the player's fleet is submitted (or auto-placed). */
   board: Board | null;
+  /** Only set outside FINISHED; finished rooms keep their own cleanup timer. */
   disconnectTimer: ReturnType<typeof setTimeout> | null;
-  /** When the reconnect grace period runs out; null while connected. */
+  /**
+   * When a disconnected player expires. In FINISHED this is the room's original
+   * cleanup deadline, so reconnecting cannot extend the room.
+   */
   disconnectEndsAt: number | null;
 }
 
@@ -327,16 +331,24 @@ export class RoomManager {
     // A player who left should not leave a stale rematch request behind.
     const slot = room.players.indexOf(player) as 0 | 1;
     if (room.rematchVotes[slot]) room.rematchVotes[slot] = false;
-    player.disconnectEndsAt = this.now() + this.timings.disconnectGraceMs;
-    player.disconnectTimer = setTimeout(() => {
-      player.disconnectTimer = null;
-      const live = this.getRoomOfPlayer(playerId);
-      if (!live) return;
-      this.destroyRoom(live, 'Your opponent disconnected and did not return.');
-    }, this.timings.disconnectGraceMs);
-    player.disconnectTimer.unref?.();
 
-    room.lastActivity = this.now();
+    if (room.state === 'FINISHED') {
+      // The finished-room cleanup deadline is the only timer that closes the
+      // room. A disconnect must not add an earlier one, and reconnecting must
+      // not push the original deadline out.
+      player.disconnectEndsAt = room.lastActivity + this.timings.finishedTtlMs;
+    } else {
+      player.disconnectEndsAt = this.now() + this.timings.disconnectGraceMs;
+      player.disconnectTimer = setTimeout(() => {
+        player.disconnectTimer = null;
+        const live = this.getRoomOfPlayer(playerId);
+        if (!live) return;
+        this.destroyRoom(live, 'Your opponent disconnected and did not return.');
+      }, this.timings.disconnectGraceMs);
+      player.disconnectTimer.unref?.();
+      room.lastActivity = this.now();
+    }
+
     this.onChange(room);
     return room.code;
   }
@@ -471,7 +483,8 @@ export class RoomManager {
     player.connected = true;
     this.socketPlayers.set(socketId, player.id);
     this.playerRooms.set(player.id, room.code);
-    room.lastActivity = this.now();
+    // A reconnect during a finished room must not extend its cleanup deadline.
+    if (room.state !== 'FINISHED') room.lastActivity = this.now();
   }
 
   private newPlayer(socketId: string): PlayerSlot {
@@ -508,6 +521,13 @@ export class RoomManager {
       room.winner = shooter;
       room.turn = null;
       room.turnEndsAt = null;
+      // Whatever happened during play, a finished room is closed only by its
+      // own cleanup deadline. Replace any shorter disconnect timer still armed.
+      for (const player of room.players) {
+        if (player.connected) continue;
+        this.clearDisconnectTimer(player);
+        player.disconnectEndsAt = room.lastActivity + this.timings.finishedTtlMs;
+      }
       return;
     }
 

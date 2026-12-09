@@ -526,9 +526,10 @@ button {
     box-shadow: 0 16px 38px -14px var(--accent-soft), 0 0 0 1px rgba(255, 255, 255, 0.28) inset;
 }
 
-/* ---------- Theme toggle ---------- */
+/* ---------- Theme and sound toggles ---------- */
 
-.theme-toggle {
+.theme-toggle,
+.sound-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -548,18 +549,28 @@ button {
             transform 200ms ease;
 }
 
-.theme-toggle svg {
+.theme-toggle svg,
+.sound-toggle svg {
     width: 17px;
     height: 17px;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.sound-toggle:hover {
     color: var(--gold);
     border-color: var(--gold);
+}
+
+.theme-toggle:hover {
     transform: rotate(-12deg);
 }
 
-.theme-toggle:focus-visible {
+.sound-toggle:hover {
+    transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible,
+.sound-toggle:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
@@ -2208,7 +2219,8 @@ button {
         width: 100%;
     }
 
-    .theme-toggle {
+    .theme-toggle,
+    .sound-toggle {
         width: 36px;
         height: 36px;
     }

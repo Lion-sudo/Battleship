@@ -9,13 +9,16 @@ import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
 import { SiteFooter } from './components/SiteFooter';
+import { SoundToggle } from './components/SoundToggle';
 import { StatusBar } from './components/StatusBar';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useCountdown } from './useCountdown';
+import { useClickSounds, useShotSounds } from './useGameSounds';
 import { useGame } from './useGame';
 import { useMultiplayer } from './useMultiplayer';
 import type { AiKind } from './types';
 import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
+import { initialMuted, rememberMuted, setSoundMuted } from './sound';
 
 type Screen = 'menu' | 'mode' | 'multiplayer' | 'game';
 
@@ -29,9 +32,12 @@ export default function App() {
   // Bumped to remount the placement screen with an empty board.
   const [placementReset, setPlacementReset] = useState(0);
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [muted, setMuted] = useState<boolean>(initialMuted);
 
   // index.html already set the attribute before paint; this keeps them in step.
   useEffect(() => applyTheme(theme), [theme]);
+
+  useClickSounds();
 
   // A reload inside the reconnect window restores the room; follow it back to
   // the multiplayer screen instead of leaving the player on the menu.
@@ -45,8 +51,18 @@ export default function App() {
     setTheme(next);
   };
 
+  const toggleSound = () => {
+    const next = !muted;
+    // Update the audio module first so clicking "Unmute" can itself click.
+    setSoundMuted(next);
+    rememberMuted(next);
+    setMuted(next);
+  };
+
   const state = game.state;
   const view = multi.view;
+  useShotSounds(state?.log, state?.id ?? null);
+  useShotSounds(view?.log, view?.code ?? null);
   const placing = screen === 'game' && state?.status === 'placing';
   const roomPlacing = screen === 'multiplayer' && view?.state === 'PLACING';
   const placementSeconds = useCountdown(roomPlacing ? view?.placementEndsAt ?? null : null);
@@ -108,6 +124,7 @@ export default function App() {
               </span>
             </div>
           ) : null}
+          <SoundToggle muted={muted} onToggle={toggleSound} />
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </div>
       </header>

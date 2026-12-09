@@ -167,7 +167,24 @@ export class RoomManager {
 
     const room = this.rooms.get(code);
     if (!room) return { ok: false, error: 'No room with that code.' };
-    if (room.state !== 'WAITING') return { ok: false, error: 'That room is no longer accepting players.' };
+
+    // A player whose session identity is gone (new tab, cleared storage, a
+    // client reconnect that failed) reclaims their held seat by entering the
+    // room code again while the disconnect grace timer is still running.
+    if (room.state !== 'WAITING') {
+      const held = room.players.filter(
+        (player) => !player.connected && player.disconnectEndsAt !== null,
+      );
+      if (held.length !== 1) {
+        return { ok: false, error: 'That room is no longer accepting players.' };
+      }
+
+      const player = held[0] as PlayerSlot;
+      this.attachSocket(room, player, socketId);
+      this.onChange(room);
+      return { ok: true, code, playerId: player.id };
+    }
+
     if (room.players.length >= 2) return { ok: false, error: 'That room is full.' };
 
     const player = this.newPlayer(socketId);
@@ -307,14 +324,15 @@ export class RoomManager {
     const player = room.players.find((candidate) => candidate.id === playerId);
     if (!player) return emptyActionError('You are not in that room.');
 
-    this.clearDisconnectTimer(player);
-    if (player.socketId) this.socketPlayers.delete(player.socketId);
-    player.socketId = socketId;
-    player.connected = true;
-    this.socketPlayers.set(socketId, playerId);
-    this.playerRooms.set(playerId, code);
+    // Once nobody is connected the game is abandoned: seats are not handed
+    // back, and the pending grace timer (started by the first disconnect)
+    // removes the room. A player who is still connected may reconnect the
+    // other one's seat, so a lost socket alone is not fatal.
+    if (room.players.length > 1 && room.players.every((candidate) => !candidate.connected)) {
+      return emptyActionError('Both players disconnected; that game has ended.');
+    }
 
-    room.lastActivity = this.now();
+    this.attachSocket(room, player, socketId);
     this.onChange(room);
     return { ok: true, code };
   }
@@ -409,6 +427,17 @@ export class RoomManager {
     for (const room of [...this.rooms.values()]) this.destroyRoom(room, 'Server shutting down.', true);
     this.playerRooms.clear();
     this.socketPlayers.clear();
+  }
+
+  /** Points a live socket at an existing seat, cancelling any grace timer. */
+  private attachSocket(room: Room, player: PlayerSlot, socketId: string): void {
+    if (player.socketId) this.socketPlayers.delete(player.socketId);
+    this.clearDisconnectTimer(player);
+    player.socketId = socketId;
+    player.connected = true;
+    this.socketPlayers.set(socketId, player.id);
+    this.playerRooms.set(player.id, room.code);
+    room.lastActivity = this.now();
   }
 
   private newPlayer(socketId: string): PlayerSlot {

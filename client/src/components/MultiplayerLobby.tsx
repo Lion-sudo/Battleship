@@ -139,7 +139,7 @@ export function MultiplayerLobby({
                   />
                   {invalid ? (
                     <p id="room-code-error" className="join-form__error" role="alert">
-                      Codes are five characters, without 0, O, 1, I or L.
+                      Codes are five characters.
                     </p>
                   ) : (
                     <p className="join-form__hint">Five characters, e.g. K7M2Q.</p>

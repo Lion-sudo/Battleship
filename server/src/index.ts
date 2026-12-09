@@ -87,12 +87,13 @@ const limiters = registerMultiplayer(io, rooms);
 /**
  * Housekeeping: drop stale WAITING/FINISHED rooms and prune rate-limit buckets.
  * PLACING and PLAYING rooms are untouched — their own timers keep the game moving.
+ * Runs frequently so the finished-room countdown clients see matches the cleanup.
  */
 const housekeeping = setInterval(() => {
   rooms.tick();
   limiters.create.sweep(10 * 60_000);
   limiters.join.sweep(60_000);
-}, 30_000);
+}, 5_000);
 housekeeping.unref();
 
 /** Keep the menu's "active rooms" counter fresh even when nothing changes. */

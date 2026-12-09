@@ -32,7 +32,9 @@ export interface RoomView {
   turnEndsAt: number | null;
   placementEndsAt: number | null;
   waitingEndsAt: number | null;
+  finishedEndsAt: number | null;
   reconnectEndsAt: number | null;
+  rematch: { you: boolean; opponent: boolean };
   yourBoard: { size: number; cells: OwnCell[][] } | null;
   opponentBoard: { size: number; cells: EnemyCell[][] } | null;
   yourShips: ShipView[];

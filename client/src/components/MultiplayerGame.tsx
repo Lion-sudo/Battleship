@@ -1,6 +1,8 @@
 import type { RoomView } from '../multiplayer/types';
+import { useCountdown } from '../useCountdown';
 import { Board } from './Board';
 import { FleetList } from './FleetList';
+import { formatDuration } from './MultiplayerLobby';
 import { ShotLog } from './ShotLog';
 import { TurnTimer } from './TurnTimer';
 
@@ -20,15 +22,42 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
   const yourTurn = view.state === 'PLAYING' && view.turn === view.you;
   const opponent = view.players[1 - view.you];
   const finished = view.state === 'FINISHED';
+  const roomSeconds = useCountdown(view.finishedEndsAt);
+  const reconnectSeconds = useCountdown(view.reconnectEndsAt);
+  const opponentDisconnected = !opponent?.connected;
+  const roomCloses =
+    finished && roomSeconds !== null
+      ? roomSeconds > 0
+        ? `Room closes in ${formatDuration(roomSeconds)}.`
+        : 'The room is closing…'
+      : '';
+  const withRoomCloses = (text: string) => (roomCloses ? `${text} ${roomCloses}` : text);
 
   let tone: 'player' | 'ai' | 'won' | 'lost' = 'player';
   let title = 'Your turn';
   let detail = 'Pick a cell in enemy waters to fire before the clock runs out.';
 
   if (finished) {
-    tone = view.youWon ? 'won' : 'lost';
-    title = view.youWon ? 'Victory' : 'Defeat';
-    detail = view.youWon ? 'You sank the entire enemy fleet.' : 'Your fleet was sunk.';
+    if (opponentDisconnected) {
+      tone = view.youWon ? 'won' : 'lost';
+      title = view.youWon ? 'Victory' : 'Defeat';
+      const secondsLeft = reconnectSeconds ?? Math.ceil(RECONNECT_GRACE_MS / 1000);
+      detail = `Your opponent disconnected. Waiting for them to reconnect — the room closes in ${secondsLeft}s if they do not.`;
+    } else if (view.rematch.you) {
+      tone = 'ai';
+      title = 'Waiting for opponent';
+      detail = withRoomCloses('Rematch requested. Waiting for your opponent to accept.');
+    } else if (view.rematch.opponent) {
+      tone = 'player';
+      title = 'Rematch requested';
+      detail = withRoomCloses('Your opponent wants to play again. Accept to start a new battle.');
+    } else {
+      tone = view.youWon ? 'won' : 'lost';
+      title = view.youWon ? 'Victory' : 'Defeat';
+      detail = withRoomCloses(
+        view.youWon ? 'You sank the entire enemy fleet.' : 'Your fleet was sunk.',
+      );
+    }
   } else if (!opponent?.connected) {
     tone = 'ai';
     title = 'Opponent disconnected';
@@ -39,8 +68,14 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
     detail = 'Hold your fire — they are choosing a target.';
   }
 
-  const opponentDisconnected = !finished && !opponent?.connected;
   const timerEndsAt = opponentDisconnected ? view.reconnectEndsAt : turnEndsAt ?? view.turnEndsAt;
+  const rematchLabel = pending
+    ? 'Sending…'
+    : view.rematch.you
+      ? 'Waiting for opponent…'
+      : view.rematch.opponent
+        ? 'Accept rematch'
+        : 'Play again';
 
   return (
     <>
@@ -51,14 +86,16 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
           <p className="status__detail">{detail}</p>
         </div>
         {finished ? (
-          <button
-            type="button"
-            className="btn btn--primary status__action"
-            onClick={onRematch}
-            disabled={pending}
-          >
-            {pending ? 'Preparing…' : 'Play again'}
-          </button>
+          opponentDisconnected ? null : (
+            <button
+              type="button"
+              className="btn btn--primary status__action"
+              onClick={onRematch}
+              disabled={pending || view.rematch.you}
+            >
+              {rematchLabel}
+            </button>
+          )
         ) : view.state === 'PLAYING' ? (
           <TurnTimer
             endsAt={timerEndsAt}

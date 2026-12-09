@@ -58,6 +58,8 @@ export interface Room {
   placementEndsAt: number | null;
   winner: 0 | 1 | null;
   log: StoredLogEntry[];
+  /** Rematch requests after FINISHED, indexed by player slot. */
+  rematchVotes: [boolean, boolean];
   timers: {
     placement: ReturnType<typeof setTimeout> | null;
     turn: ReturnType<typeof setTimeout> | null;
@@ -151,6 +153,7 @@ export class RoomManager {
       placementEndsAt: null,
       winner: null,
       log: [],
+      rematchVotes: [false, false],
       timers: { placement: null, turn: null },
     };
 
@@ -246,12 +249,33 @@ export class RoomManager {
     return { ok: true };
   }
 
-  /** Reset a finished room to PLACING so the same pair can play again. */
+  /**
+   * Vote for another game. A rematch only starts once both players have asked
+   * for one, so the first click leaves the room FINISHED and shows the waiting
+   * player the remaining room lifetime.
+   */
   rematch(playerId: string): ActionOk | ActionError {
     const room = this.getRoomOfPlayer(playerId);
     if (!room) return emptyActionError('You are not in a room.');
     if (room.state !== 'FINISHED') return emptyActionError('The game is still in progress.');
+
+    const index = room.players.findIndex((player) => player.id === playerId);
+    if (index < 0) return emptyActionError('You are not in this room.');
     if (room.players.length < 2) return emptyActionError('Your opponent is gone.');
+
+    const opponent = room.players[1 - index];
+    if (!opponent?.connected) return emptyActionError('Your opponent has disconnected.');
+
+    const slot = index as 0 | 1;
+    if (room.rematchVotes[slot]) return { ok: true };
+
+    room.rematchVotes[slot] = true;
+    room.lastActivity = this.now();
+
+    if (!room.rematchVotes.every(Boolean)) {
+      this.onChange(room);
+      return { ok: true };
+    }
 
     this.clearPlacementTimer(room);
     this.clearTurnTimer(room);
@@ -264,6 +288,7 @@ export class RoomManager {
     room.turnEndsAt = null;
     room.winner = null;
     room.log = [];
+    room.rematchVotes = [false, false];
     room.lastActivity = this.now();
     room.placementEndsAt = room.lastActivity + this.timings.placementMs;
     this.startPlacementTimer(room);
@@ -299,6 +324,9 @@ export class RoomManager {
     player.connected = false;
     player.socketId = null;
     this.clearDisconnectTimer(player);
+    // A player who left should not leave a stale rematch request behind.
+    const slot = room.players.indexOf(player) as 0 | 1;
+    if (room.rematchVotes[slot]) room.rematchVotes[slot] = false;
     player.disconnectEndsAt = this.now() + this.timings.disconnectGraceMs;
     player.disconnectTimer = setTimeout(() => {
       player.disconnectTimer = null;
@@ -393,7 +421,13 @@ export class RoomManager {
       turnEndsAt: room.turnEndsAt,
       placementEndsAt: room.placementEndsAt,
       waitingEndsAt: room.state === 'WAITING' ? room.createdAt + this.timings.waitingTtlMs : null,
+      finishedEndsAt:
+        room.state === 'FINISHED' ? room.lastActivity + this.timings.finishedTtlMs : null,
       reconnectEndsAt: room.players.find((player) => !player.connected)?.disconnectEndsAt ?? null,
+      rematch: {
+        you: room.rematchVotes[index] ?? false,
+        opponent: room.rematchVotes[1 - index] ?? false,
+      },
       yourBoard: me.board ? { size: BOARD_SIZE, cells: buildOwnCells(me.board) } : null,
       opponentBoard: opponent?.board
         ? { size: BOARD_SIZE, cells: buildEnemyCells(opponent.board) }
@@ -516,6 +550,7 @@ export class RoomManager {
     room.winner = null;
     room.lastActivity = this.now();
     room.placementEndsAt = null;
+    room.rematchVotes = [false, false];
     this.startTurn(room, 0);
   }
 

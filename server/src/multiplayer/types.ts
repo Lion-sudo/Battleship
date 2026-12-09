@@ -42,8 +42,12 @@ export interface RoomView {
   placementEndsAt: number | null;
   /** When an empty WAITING room is garbage-collected. */
   waitingEndsAt: number | null;
+  /** When a FINISHED room is garbage-collected; null in every other state. */
+  finishedEndsAt: number | null;
   /** When a disconnected player is removed and the room closes; null if nobody is offline. */
   reconnectEndsAt: number | null;
+  /** Each side's rematch request; only meaningful while FINISHED. */
+  rematch: { you: boolean; opponent: boolean };
   yourBoard: { size: number; cells: OwnCell[][] } | null;
   opponentBoard: { size: number; cells: EnemyCell[][] } | null;
   yourShips: ShipView[];

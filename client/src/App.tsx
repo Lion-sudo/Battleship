@@ -8,6 +8,7 @@ import { MultiplayerGame } from './components/MultiplayerGame';
 import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { Placement } from './components/Placement';
 import { ShotLog } from './components/ShotLog';
+import { SiteFooter } from './components/SiteFooter';
 import { StatusBar } from './components/StatusBar';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useCountdown } from './useCountdown';
@@ -296,11 +297,7 @@ export default function App() {
         </>
       )}
 
-      <footer className="footer">
-        Server-authoritative ·{' '}
-        <span className={game.connected ? 'dot dot--online' : 'dot dot--offline'} />{' '}
-        {game.connected ? 'connected' : 'offline'}
-      </footer>
+      <SiteFooter connected={game.connected} />
     </div>
   );
 }

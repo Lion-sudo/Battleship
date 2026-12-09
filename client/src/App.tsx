@@ -18,7 +18,7 @@ import { useGame } from './useGame';
 import { useMultiplayer } from './useMultiplayer';
 import type { AiKind } from './types';
 import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
-import { initialMuted, rememberMuted, setSoundMuted } from './sound';
+import { initialMuted, playSound, rememberMuted, setSoundMuted } from './sound';
 
 type Screen = 'menu' | 'mode' | 'multiplayer' | 'game';
 
@@ -57,6 +57,9 @@ export default function App() {
     setSoundMuted(next);
     rememberMuted(next);
     setMuted(next);
+    // The global click listener runs before this while still muted, so confirm
+    // unmuting here. Muting already clicked before the module went quiet.
+    if (!next) playSound('click');
   };
 
   const state = game.state;

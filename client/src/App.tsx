@@ -134,7 +134,6 @@ export default function App() {
           <MultiplayerLobby
             activeRooms={multi.activeRooms}
             pending={multi.pending}
-            error={multi.error}
             view={null}
             onCreate={multi.createRoom}
             onJoin={multi.joinRoom}
@@ -145,7 +144,6 @@ export default function App() {
           <MultiplayerLobby
             activeRooms={multi.activeRooms}
             pending={multi.pending}
-            error={multi.error}
             view={view}
             onCreate={multi.createRoom}
             onJoin={multi.joinRoom}

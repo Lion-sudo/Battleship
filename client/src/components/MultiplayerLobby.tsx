@@ -6,7 +6,6 @@ import { useCountdown } from '../useCountdown';
 interface MultiplayerLobbyProps {
   activeRooms: number;
   pending: boolean;
-  error: string | null;
   view: RoomView | null;
   onCreate: () => void;
   onJoin: (code: string) => boolean;
@@ -76,7 +75,6 @@ function RoomCodePanel({ view, pending, onLeave }: { view: RoomView; pending: bo
 export function MultiplayerLobby({
   activeRooms,
   pending,
-  error,
   view,
   onCreate,
   onJoin,
@@ -156,12 +154,6 @@ export function MultiplayerLobby({
                 </form>
               </section>
             </div>
-
-            {error ? (
-              <p className="lobby__error" role="alert">
-                {error}
-              </p>
-            ) : null}
 
             <p className="lobby__stats">
               Active rooms: <strong>{activeRooms}</strong>

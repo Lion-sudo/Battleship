@@ -74,18 +74,20 @@ so each has its own socket and session storage. Call them **Player A** and
 Goal: an unjoined room is reaped after 2 minutes.
 
 - [ ] Player A creates a room, notes the code.
-- [ ] Watch the server console: start it with `DEBUG` logging or simply poll the
-      health endpoint below.
+- [ ] Watch the room through the health endpoint below (the server only logs its
+      startup lines, so `/health` is the reliable signal).
 - [ ] Close Player A's tab (or leave it idle) and wait **just over 2 minutes**
-      (the collector runs every 30 seconds, so allow up to 2:30).
+      (the collector runs every 5 seconds, so allow up to ~2:05).
 - [ ] Confirm the room is gone:
 
       curl http://localhost:4000/health   # `activeRooms` no longer counts it
 
 - [ ] Player B tries to join the old code and gets
       **"No room with that code."**
-- [ ] Finished rooms disappear on the same interval after ~1 minute of
-      inactivity, so `/health` `activeRooms` returns to 0.
+- [ ] Finished rooms are deleted about 1 minute after their last activity, on
+      the same 5-second sweep. Note that `/health` `activeRooms` already excludes
+      FINISHED rooms, so that counter returns to 0 as soon as a game ends — before
+      cleanup runs.
 - [ ] A room in PLACING/PLAYING is **not** reaped: leave two players mid-battle
       for 3+ minutes and confirm the room still exists (turns keep auto-firing).
 
@@ -113,9 +115,9 @@ Goal: Player B's ship coordinates never reach Player A's browser.
       with **no `cells` field**. `cells` appears only after a ship is fully sunk.
 - [ ] Fire a shot at empty water and confirm the response to Player A contains
       only the result for that coordinate, never a fleet array.
-- [ ] Confirm the same is true in the browser console:
-      `JSON.stringify(socketFrames).includes('"ship"')` should be false for
-      opponent data (your own `yourBoard` legitimately contains `"ship"`).
+- [ ] Confirm the same in DevTools: search the filtered `room_update` frames for
+      `"ship"`. Any hit must belong to your own `yourBoard`; the opponent data
+      (`opponentBoard`, `opponentShips`) never contains it.
 
 ### 5. Disconnect / reconnect
 

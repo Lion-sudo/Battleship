@@ -296,7 +296,12 @@ export default function App() {
                 </h2>
                 <span className="panel-hint">Incoming fire marked in red</span>
               </div>
-              <Board cells={state.playerBoard.cells} variant="own" />
+              <Board
+                cells={state.playerBoard.cells}
+                variant="own"
+                ships={state.playerShips}
+                freshSunkShip={sunk && sunk.sunkBy !== 'you' ? sunk.ship : null}
+              />
               <FleetList ships={state.playerShips} />
             </section>
           </main>

@@ -389,6 +389,7 @@ export class RoomManager {
           name: ship.name,
           length: ship.length,
           sunk: me.board!.isSunk(ship),
+          cells: ship.cells,
         }))
       : [];
 

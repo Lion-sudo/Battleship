@@ -48,6 +48,8 @@ export interface ShipView {
   name: string;
   length: number;
   sunk: boolean;
+  /** Hull coordinates. Always sent for your own ships; for enemy ships only once sunk. */
+  cells?: Coord[];
 }
 
 export interface EnemyShipView extends ShipView {

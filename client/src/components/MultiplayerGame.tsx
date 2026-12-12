@@ -137,7 +137,12 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
               Your fleet
             </h2>
           </div>
-          <Board cells={view.yourBoard?.cells ?? emptyBoard('empty')} variant="own" />
+          <Board
+            cells={view.yourBoard?.cells ?? emptyBoard('empty')}
+            variant="own"
+            ships={view.yourShips}
+            freshSunkShip={sunk && sunk.sunkBy !== 'you' ? sunk.ship : null}
+          />
           <FleetList ships={view.yourShips} />
         </section>
       </main>

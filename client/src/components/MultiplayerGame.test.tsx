@@ -158,4 +158,37 @@ describe('MultiplayerGame sink feedback', () => {
 
     expect(await screen.findByText('Your opponent sank your Cruiser!')).toBeInTheDocument();
   });
+
+  it('sinks the hull on your own board when the opponent scores', async () => {
+    const view = playingView({
+      log: [shot()],
+      yourShips: [
+        {
+          name: 'Cruiser',
+          length: 3,
+          sunk: true,
+          cells: [
+            { row: 5, col: 5 },
+            { row: 5, col: 6 },
+            { row: 5, col: 7 },
+          ],
+        },
+      ],
+    });
+    const { container, rerender } = render(<MultiplayerGame view={view} {...props} />);
+    expect(container.querySelector('.board--own .board__hull')).toBeNull();
+
+    rerender(
+      <MultiplayerGame
+        view={{
+          ...view,
+          log: [...view.log, shot({ by: 'opponent', row: 5, col: 7, result: 'sunk', ship: 'Cruiser' })],
+        }}
+        {...props}
+      />,
+    );
+
+    expect(await screen.findByText('Your opponent sank your Cruiser!')).toBeInTheDocument();
+    expect(container.querySelector('.board--own .board__hull')).not.toBeNull();
+  });
 });

@@ -157,6 +157,7 @@ export class Game {
       name: ship.name,
       length: ship.length,
       sunk: this.playerBoard.isSunk(ship),
+      cells: ship.cells,
     }));
 
     const enemyShips: EnemyShipView[] = this.aiBoard.ships.map((ship) => {

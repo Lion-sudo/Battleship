@@ -8,7 +8,7 @@
 
 <!-- TODO: replace with your deployed URLs (Vercel client + Render server) -->
 
-**Play it here:** _deployment link coming soon_
+**Play it here:** https://battleship-lion.vercel.app/
 
 ## Features
 

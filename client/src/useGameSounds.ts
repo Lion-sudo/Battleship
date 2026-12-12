@@ -69,6 +69,8 @@ export function useShotSounds(
     const added = entries.slice(previous.length);
     tracking.current = { key, length: entries.length };
 
-    for (const entry of added) playSound(entry.result === 'miss' ? 'miss' : 'hit');
+    for (const entry of added) {
+      playSound(entry.result === 'sunk' ? 'sunk' : entry.result === 'miss' ? 'miss' : 'hit');
+    }
   }, [log, sessionKey]);
 }

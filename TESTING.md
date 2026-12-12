@@ -30,7 +30,7 @@ What is covered:
 | Socket API | `server/test/multiplayer.integration.test.ts` | real two-client flows: rate limits, turn errors, 10s auto-fire, stale-room sweep, masked wire payloads, disconnect + reconnect |
 | Lobby | `client/src/components/MultiplayerLobby.test.tsx` | valid code enables Join, ambiguous/short codes show an error and block Join, waiting state shows code + copy |
 | Turn timer | `client/src/components/TurnTimer.test.tsx` | ring renders a 10s deadline, counts down, turns urgent at 3s |
-| Multiplayer game | `client/src/components/MultiplayerGame.test.tsx` | finished-room status (Victory/Defeat), room-closing countdown, rematch states (request → waiting → accept), opponent disconnect in a finished room hides the rematch button and keeps the original cleanup deadline |
+| Multiplayer game | `client/src/components/MultiplayerGame.test.tsx` | finished-room status (Victory/Defeat), room-closing countdown, rematch states (request → waiting → accept), opponent disconnect in a finished room hides the rematch button and keeps the original cleanup deadline, sunk-ship banner and hull animation |
 
 The room manager accepts injectable `timings` (`placementMs`, `turnMs`,
 `waitingTtlMs`, `finishedTtlMs`, `disconnectGraceMs`) so unit tests use fake
@@ -64,6 +64,9 @@ so each has its own socket and session storage. Call them **Player A** and
 - [ ] Player B places and confirms. Both move to the game screen at the same
       moment, and neither board shows the other's ship positions.
 - [ ] Firing alternates: after Player A fires, A's board is read-only until B fires.
+- [ ] Sinking any ship briefly sinks its hull and shows a **"You sank the
+      Carrier!"** banner; when the opponent sinks one of yours, the banner names
+      it too.
 - [ ] Sinking the last enemy ship ends the game for both: A sees **Victory**, B
       sees **Defeat**.
 - [ ] **Play again** from either player returns **both** to the placement screen

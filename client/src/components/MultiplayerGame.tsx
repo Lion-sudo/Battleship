@@ -1,9 +1,11 @@
 import type { RoomView } from '../multiplayer/types';
 import { useCountdown } from '../useCountdown';
+import { useSunkAnnouncements } from '../useSunkAnnouncements';
 import { Board } from './Board';
 import { FleetList } from './FleetList';
 import { formatDuration } from './MultiplayerLobby';
 import { ShotLog } from './ShotLog';
+import { SunkBanner } from './SunkBanner';
 import { TurnTimer } from './TurnTimer';
 
 /** Matches the server's disconnectGraceMs: how long a player has to reconnect. */
@@ -23,6 +25,7 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
   const opponent = view.players[1 - view.you];
   const finished = view.state === 'FINISHED';
   const roomSeconds = useCountdown(view.finishedEndsAt);
+  const sunk = useSunkAnnouncements(view.log, view.code);
   const opponentDisconnected = !opponent?.connected;
   const roomCloses =
     finished && roomSeconds !== null
@@ -79,6 +82,8 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
 
   return (
     <>
+      {sunk ? <SunkBanner key={sunk.id} ship={sunk.ship} sunkBy={sunk.sunkBy} /> : null}
+
       <section className={`status status--${tone}`} aria-live="polite">
         <span className="status__dot" aria-hidden="true" />
         <div>
@@ -120,6 +125,8 @@ export function MultiplayerGame({ view, turnEndsAt, pending, onFire, onRematch }
             variant="enemy"
             interactive={yourTurn && !pending}
             onFire={onFire}
+            ships={view.opponentShips}
+            freshSunkShip={sunk?.sunkBy === 'you' ? sunk.ship : null}
           />
           <FleetList ships={view.opponentShips} />
         </section>

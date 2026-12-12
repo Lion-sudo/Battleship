@@ -11,11 +11,13 @@ import { ShotLog } from './components/ShotLog';
 import { SiteFooter } from './components/SiteFooter';
 import { SoundToggle } from './components/SoundToggle';
 import { StatusBar } from './components/StatusBar';
+import { SunkBanner } from './components/SunkBanner';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useCountdown } from './useCountdown';
 import { useClickSounds, useShotSounds } from './useGameSounds';
 import { useGame } from './useGame';
 import { useMultiplayer } from './useMultiplayer';
+import { useSunkAnnouncements } from './useSunkAnnouncements';
 import type { AiKind } from './types';
 import { applyTheme, initialTheme, rememberTheme, type Theme } from './theme';
 import { initialMuted, playSound, rememberMuted, setSoundMuted } from './sound';
@@ -66,6 +68,7 @@ export default function App() {
   const view = multi.view;
   useShotSounds(state?.log, state?.id ?? null);
   useShotSounds(view?.log, view?.code ?? null);
+  const sunk = useSunkAnnouncements(state?.log, state?.id ?? null);
   const placing = screen === 'game' && state?.status === 'placing';
   const roomPlacing = screen === 'multiplayer' && view?.state === 'PLACING';
   const placementSeconds = useCountdown(roomPlacing ? view?.placementEndsAt ?? null : null);
@@ -259,6 +262,8 @@ export default function App() {
         <Placement key={`${state.id}:${placementReset}`} pending={game.pending} onDeploy={game.placeFleet} />
       ) : (
         <>
+          {sunk ? <SunkBanner key={sunk.id} ship={sunk.ship} sunkBy={sunk.sunkBy} /> : null}
+
           <StatusBar state={state} pending={game.pending} />
 
           <main className="boards">
@@ -278,6 +283,8 @@ export default function App() {
                 variant="enemy"
                 interactive={state.status === 'playing' && state.turn === 'player' && !game.pending}
                 onFire={game.fire}
+                ships={state.enemyShips}
+                freshSunkShip={sunk?.sunkBy === 'you' ? sunk.ship : null}
               />
               <FleetList ships={state.enemyShips} />
             </section>
